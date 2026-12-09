@@ -1,0 +1,24 @@
+// Written by cs2panel. Raises player limits so 11-20 people can join.
+// Values here override the defaults packed in pak01_dir.vpk
+"GameModes_Server.txt"
+{
+	"gameTypes"
+	{
+		"classic"
+		{
+			"gameModes"
+			{
+				"competitive"	{ "maxplayers"	"20" }
+				"casual"	{ "maxplayers"	"20" }
+			}
+		}
+		"gungame"
+		{
+			"gameModes"
+			{
+				"gungameprogressive"	{ "maxplayers"	"20" }
+				"deathmatch"	{ "maxplayers"	"20" }
+			}
+		}
+	}
+}

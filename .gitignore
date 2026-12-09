@@ -1,0 +1,5 @@
+/dist/
+*.exe
+settings.json
+cs2panel.log
+/data/

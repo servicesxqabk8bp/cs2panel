@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CS2 LAN panel</title>
+<style>
+  :root {
+    --bg: #111418; --panel: #1a1f26; --panel2: #222832; --line: #2e3642;
+    --text: #e6e9ee; --muted: #8b95a5; --accent: #f0a63a; --accent2: #ffbf5e;
+    --ok: #4cc38a; --bad: #e5534b; --sel: #2d3a4d;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 "Segoe UI", system-ui, sans-serif; }
+  header { display: flex; align-items: center; gap: 16px; padding: 12px 20px; background: var(--panel); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+  header h1 { font-size: 17px; margin: 0; letter-spacing: .3px; }
+  .pill { padding: 4px 10px; border-radius: 999px; background: var(--panel2); color: var(--muted); font-size: 13px; }
+  .pill.ok { color: var(--ok); } .pill.bad { color: var(--bad); }
+  .spacer { flex: 1; }
+  button { font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 7px 12px; cursor: pointer; }
+  button:hover { border-color: var(--muted); }
+  button.primary { background: var(--accent); color: #1b1300; border-color: var(--accent); font-weight: 600; }
+  button.primary:hover { background: var(--accent2); }
+  button.danger { color: var(--bad); }
+  button:disabled { opacity: .45; cursor: default; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; padding: 16px 20px; }
+  @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 16px; }
+  section h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin: 0 0 10px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  label { color: var(--muted); font-size: 13px; }
+  select, input[type=text] { font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; }
+  input[type=text] { min-width: 0; flex: 1; }
+  .group-name { margin: 14px 0 6px; font-weight: 600; color: var(--muted); font-size: 13px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .card { position: relative; background: var(--panel2); border: 2px solid transparent; border-radius: 8px; padding: 0; overflow: hidden; text-align: left; height: 92px; display: flex; flex-direction: column; justify-content: flex-end; }
+  .card .img { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: .55; }
+  .card .label { position: relative; padding: 6px 8px; background: linear-gradient(transparent, rgba(0,0,0,.75)); }
+  .card .name { font-weight: 600; }
+  .card .sub { font-size: 11px; color: #c9d1dc; }
+  .card.sel { border-color: var(--accent); }
+  .card.current::after { content: "NOW"; position: absolute; top: 6px; right: 6px; font-size: 10px; background: var(--ok); color: #062; padding: 1px 6px; border-radius: 4px; font-weight: 700; }
+  .go { position: sticky; bottom: 0; background: var(--panel); display: flex; gap: 12px; align-items: center; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+  .go .summary { color: var(--muted); flex: 1; min-width: 200px; }
+  .go button.primary { padding: 10px 26px; font-size: 15px; }
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  pre { background: #0b0d10; border: 1px solid var(--line); border-radius: 6px; padding: 8px; margin: 8px 0 0; max-height: 240px; overflow: auto; font: 12px/1.35 Consolas, monospace; white-space: pre-wrap; word-break: break-all; }
+  .job { margin-top: 10px; font-size: 13px; }
+  .job li { color: var(--muted); }
+  .job .err { color: var(--bad); }
+  .banner { background: #3a2a12; border: 1px solid var(--accent); border-radius: 10px; padding: 12px 16px; margin: 16px 20px 0; }
+  .hint { color: var(--muted); font-size: 12px; }
+  details summary { cursor: pointer; color: var(--muted); }
+  .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--panel2); border: 1px solid var(--line); padding: 8px 14px; border-radius: 8px; display: none; z-index: 10; }
+  .toast.err { border-color: var(--bad); color: #ffb3ae; }
+</style>
+</head>
+<body>
+<header>
+  <h1>CS2 LAN panel</h1>
+  <span id="srvPill" class="pill">…</span>
+  <span id="mapPill" class="pill" hidden></span>
+  <span id="plPill" class="pill" hidden></span>
+  <span class="spacer"></span>
+  <button id="startBtn" class="primary">Start server</button>
+  <button id="stopBtn" class="danger" hidden>Stop server</button>
+</header>
+
+<div id="setup" class="banner" hidden>
+  <b>CS2 not found on this PC.</b> In Steam: right-click Counter-Strike 2 → Manage → Browse local files, copy the folder path from the address bar and paste it here.
+  <div class="row" style="margin-top:8px">
+    <input type="text" id="setupDir" placeholder="C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive">
+    <button class="primary" id="setupSave">Save</button>
+  </div>
+</div>
+
+<main>
+  <div>
+    <section>
+      <h2>Play</h2>
+      <div class="row">
+        <label>Mode</label><select id="mode"></select>
+        <label>Rules</label><select id="preset"></select>
+        <span class="hint" id="modeHint"></span>
+      </div>
+      <div id="maps"></div>
+      <div class="go">
+        <div class="summary" id="summary">Pick a map.</div>
+        <button class="primary" id="goBtn" disabled>Go</button>
+      </div>
+      <div class="job" id="job"></div>
+    </section>
+  </div>
+
+  <div>
+    <section>
+      <h2>Quick actions</h2>
+      <div class="actions" id="actions"></div>
+      <div class="row" style="margin-top:8px">
+        <button id="reapply" style="flex:1">Re-apply rules only</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Console</h2>
+      <form class="row" id="cmdForm">
+        <input type="text" id="cmd" placeholder="Any server command, e.g. mp_roundtime 5" autocomplete="off">
+        <button>Send</button>
+      </form>
+      <pre id="cmdOut" hidden></pre>
+      <details style="margin-top:10px"><summary>Server console log</summary><pre id="conLog">…</pre></details>
+      <details style="margin-top:6px"><summary>Panel activity</summary><pre id="actLog"></pre></details>
+    </section>
+
+    <section>
+      <h2>Settings</h2>
+      <div class="row"><label style="width:90px">CS2 folder</label><input type="text" id="cs2dir"><button id="saveDir">Save</button></div>
+      <div class="row" style="margin-top:6px"><label style="width:90px">Start map</label><input type="text" id="startMap"><button id="saveStart">Save</button></div>
+      <div class="row" style="margin-top:6px"><label style="width:90px">Online catalog</label><input type="text" id="catUrl" placeholder="optional URL to catalog.json"><button id="saveCat">Save</button></div>
+      <div class="row" style="margin-top:10px">
+        <button id="reloadCat">Reload maps and presets</button>
+        <button id="clearWs" title="Fixes 'map mismatch' errors. Server must be stopped.">Clear Workshop cache</button>
+      </div>
+      <p class="hint" id="catOrigin"></p>
+    </section>
+  </div>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let catalog = null, actions = [], state = null, sel = null; // sel = {g, i}
+let modeTouched = false, presetTouched = false;
+
+async function api(path, body) {
+  const opt = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+  const r = await fetch(path, opt);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+function toast(msg, err) {
+  const t = $("toast"); t.textContent = msg; t.className = "toast" + (err ? " err" : ""); t.style.display = "block";
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = "none", err ? 6000 : 2500);
+}
+async function act(fn, okMsg) {
+  try { const r = await fn(); if (okMsg) toast(okMsg); refresh(); return r; } catch (e) { toast(e.message, true); }
+}
+
+function mapDefaults(m) { return { mode: m.mode || "competitive", preset: m.preset || "competitive" }; }
+
+async function loadCatalog() {
+  const r = await api("/api/catalog");
+  catalog = r.catalog; actions = r.actions;
+  $("mode").innerHTML = catalog.modes.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join("");
+  $("preset").innerHTML = catalog.presets.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join("");
+  $("actions").innerHTML = actions.map(a => `<button data-a="${a.id}" title="${esc(a.cmd)}">${esc(a.label)}</button>`).join("");
+  $("catOrigin").textContent = "Maps and presets loaded from: " + catalog.origin;
+  renderMaps(); loadThumbs();
+}
+
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+function renderMaps() {
+  const cur = state?.status?.map?.toLowerCase();
+  $("maps").innerHTML = catalog.groups.map((g, gi) => `
+    <div class="group-name">${esc(g.name)}</div>
+    <div class="grid">${g.maps.map((m, i) => {
+      const isSel = sel && sel.g === gi && sel.i === i;
+      const isCur = m.map && cur && m.map.toLowerCase() === cur;
+      const sub = m.note || (m.source === "workshop" ? "Workshop " + m.id : m.map);
+      return `<button class="card${isSel ? " sel" : ""}${isCur ? " current" : ""}" data-g="${gi}" data-i="${i}" title="${esc(sub)}">
+        <div class="img" data-ws="${m.source === "workshop" ? m.id : ""}"></div>
+        <div class="label"><div class="name">${esc(m.name)}</div><div class="sub">${esc(sub)}</div></div></button>`;
+    }).join("")}</div>`).join("");
+  applyThumbs();
+}
+
+let thumbs = {};
+async function loadThumbs() {
+  const ids = catalog.groups.flatMap(g => g.maps).filter(m => m.source === "workshop").map(m => m.id);
+  if (!ids.length) return;
+  try { thumbs = await api("/api/workshop/info?ids=" + ids.join(",")); applyThumbs(); } catch (e) {}
+}
+function applyThumbs() {
+  document.querySelectorAll(".img[data-ws]").forEach(el => {
+    const t = thumbs[el.dataset.ws]; if (t && t.preview) el.style.backgroundImage = `url("${t.preview}")`;
+  });
+}
+
+function updateSummary() {
+  const btn = $("goBtn");
+  if (!sel) { $("summary").textContent = "Pick a map."; btn.disabled = true; return; }
+  const m = catalog.groups[sel.g].maps[sel.i];
+  const mode = catalog.modes.find(x => x.id === $("mode").value);
+  const p = catalog.presets.find(x => x.id === $("preset").value);
+  $("summary").innerHTML = `<b>${esc(m.name)}</b> · ${esc(mode?.name)} · ${esc(p?.name)}`;
+  const online = state?.status?.online;
+  const busy = state?.job?.running;
+  btn.disabled = !online || busy;
+  btn.textContent = busy ? "Changing…" : online ? "Go" : "Server offline";
+  const humans = state?.status?.humans || 0;
+  $("modeHint").textContent = mode?.max_players && humans > mode.max_players ? `${humans} players connected, more than ${mode.max_players} allowed in this mode` : "";
+}
+
+$("maps").addEventListener("click", (e) => {
+  const c = e.target.closest(".card"); if (!c) return;
+  sel = { g: +c.dataset.g, i: +c.dataset.i };
+  const d = mapDefaults(catalog.groups[sel.g].maps[sel.i]);
+  $("mode").value = d.mode; $("preset").value = d.preset;
+  renderMaps(); updateSummary();
+});
+$("mode").onchange = updateSummary;
+$("preset").onchange = updateSummary;
+$("goBtn").onclick = () => act(() => api("/api/play", { group: sel.g, index: sel.i, mode: $("mode").value, preset: $("preset").value }), "Changing map…");
+$("reapply").onclick = () => act(() => api("/api/preset", { preset: $("preset").value }), "Rules applied");
+$("actions").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  act(() => api("/api/action", { id: b.dataset.a }), b.textContent + " ✓");
+});
+$("cmdForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const r = await act(() => api("/api/cmd", { cmd: $("cmd").value }));
+  if (r) { $("cmdOut").hidden = false; $("cmdOut").textContent = r.output || "(no output)"; $("cmd").select(); }
+};
+$("startBtn").onclick = () => act(() => api("/api/server/start", {}), "Starting server… (takes about a minute)");
+$("stopBtn").onclick = () => { if (confirm("Stop the server? Everyone gets disconnected.")) act(() => api("/api/server/stop", {}), "Server stopped"); };
+const saveDir = (v) => act(() => api("/api/settings", { cs2_dir: v }), "CS2 folder saved");
+$("saveDir").onclick = () => saveDir($("cs2dir").value);
+$("setupSave").onclick = () => saveDir($("setupDir").value);
+$("saveStart").onclick = () => act(() => api("/api/settings", { start_map: $("startMap").value }), "Saved");
+$("saveCat").onclick = () => act(() => api("/api/settings", { catalog_url: $("catUrl").value }), "Saved. Press Reload to use it.");
+$("reloadCat").onclick = async () => { await act(() => api("/api/catalog/reload", {}), "Reloaded"); loadCatalog(); };
+$("clearWs").onclick = () => act(() => api("/api/workshop/clear", {}), "Workshop cache cleared");
+
+let firstState = true;
+async function refresh() {
+  try { state = await api("/api/state"); } catch (e) { $("srvPill").textContent = "Panel not running"; $("srvPill").className = "pill bad"; return; }
+  const st = state.status;
+  $("srvPill").textContent = st.online ? "Server online" : state.proc ? "Server starting…" : "Server offline";
+  $("srvPill").className = "pill " + (st.online ? "ok" : state.proc ? "" : "bad");
+  $("mapPill").hidden = !st.online || !st.map; $("mapPill").textContent = st.map;
+  $("plPill").hidden = !st.online; $("plPill").textContent = `${st.humans} players${st.bots ? ` + ${st.bots} bots` : ""} / ${st.max || "?"}`;
+  $("startBtn").hidden = st.online || state.proc; $("stopBtn").hidden = !(st.online || state.proc);
+  $("startBtn").disabled = !state.cs2_found;
+  $("setup").hidden = state.cs2_found;
+  if (firstState) { $("cs2dir").value = state.cs2_dir || ""; $("startMap").value = state.start_map; $("catUrl").value = state.catalog_url || ""; firstState = false; }
+  const j = state.job;
+  $("job").innerHTML = j.title ? `<b>${j.running ? "⏳" : j.error ? "⚠" : "✓"} ${esc(j.title)}</b><ul>${(j.steps || []).map(s => `<li>${esc(s)}</li>`).join("")}${j.error ? `<li class="err">${esc(j.error)}</li>` : ""}</ul>` : "";
+  $("actLog").textContent = (state.log || []).slice().reverse().join("\n");
+  if (catalog) { renderMapsIfChanged(st.map); updateSummary(); }
+}
+let lastMap;
+function renderMapsIfChanged(m) { if (m !== lastMap) { lastMap = m; renderMaps(); } }
+async function refreshConsole() {
+  if (!document.querySelector("details[open] #conLog")) return;
+  try { const r = await api("/api/console"); $("conLog").textContent = r.log || "(no console.log yet)"; $("conLog").scrollTop = 1e9; } catch (e) {}
+}
+
+loadCatalog().then(refresh);
+setInterval(refresh, 2500);
+setInterval(refreshConsole, 3000);
+</script>
+</body>
+</html>
