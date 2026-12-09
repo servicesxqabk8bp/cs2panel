@@ -6,7 +6,7 @@ from a browser page on `http://127.0.0.1:8080` (host PC only).
 
 ## Using it
 
-Download `cs2panel-<version>-windows.zip` from [Releases](../../releases), extract, run `cs2panel.exe`.
+Download `cs2panel-windows.zip` (always the latest at `releases/latest/download/cs2panel-windows.zip`) from [Releases](../../releases), extract, run `cs2panel.exe`.
 See [README.txt](README.txt) for the step-by-step guide that ships in the zip.
 
 ## What's inside
@@ -35,7 +35,11 @@ On first run the defaults are copied to `data/` next to the exe so they can be e
 
 ```
 go test ./...
-GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=0.1.0" -o dist/cs2panel.exe .
+GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=$(cat VERSION)" -o dist/cs2panel.exe .
 ```
 
 No dependencies beyond the Go standard library.
+
+## Releasing
+
+Bump `VERSION` and push to `main`. The workflow tests, builds the exe and publishes release `v<VERSION>`.

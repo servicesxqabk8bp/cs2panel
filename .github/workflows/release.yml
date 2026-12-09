@@ -1,8 +1,11 @@
 name: release
 
+# A release is published whenever VERSION changes on main.
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
+    paths: [VERSION]
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -19,7 +22,7 @@ jobs:
         run: go test ./...
       - name: Build Windows zip
         run: |
-          V="${GITHUB_REF_NAME#v}"
+          V="$(tr -d '[:space:]' < VERSION)"
           mkdir -p dist/cs2panel
           GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=$V" -o dist/cs2panel/cs2panel.exe .
           cp README.txt dist/cs2panel/
@@ -29,6 +32,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          V="${GITHUB_REF_NAME#v}"
-          gh release create "$GITHUB_REF_NAME" "dist/cs2panel-$V-windows.zip" dist/cs2panel-windows.zip \
+          V="$(tr -d '[:space:]' < VERSION)"
+          gh release create "v$V" --target "$GITHUB_SHA" "dist/cs2panel-$V-windows.zip" dist/cs2panel-windows.zip \
             --title "cs2panel $V" --notes "Download cs2panel-windows.zip, extract, run cs2panel.exe. See README.txt inside."
