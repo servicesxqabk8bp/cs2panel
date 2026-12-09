@@ -51,6 +51,7 @@
     {
       "name": "Christmas",
       "maps": [
+        {"name": "Cobblestone (winter)", "map": "de_cbble", "note": "Official Valve map, de_cbble"},
         {"name": "Snowball Dust2", "source": "workshop", "id": "3812137116", "mode": "casual", "preset": "none", "note": "Snowball fight, no plugins"},
         {"name": "de_dust2_christmas", "source": "workshop", "id": "3620630831"},
         {"name": "de_mirage_christmas", "source": "workshop", "id": "3620635379"},
