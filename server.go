@@ -243,8 +243,8 @@ func (s *Server) Start() error {
 	if s.ProcRunning() {
 		return errors.New("server is already starting")
 	}
-	if _, err := s.rcon.Exec("echo ping"); err == nil {
-		return errors.New("a server is already answering on this port; stop it first")
+	if st := s.LastStatus(); st.Online {
+		return errors.New("a server is already running; stop it first")
 	}
 	if !isCS2Dir(s.settings.CS2Dir) {
 		return errors.New("CS2 folder not set or cs2.exe not found")
@@ -295,6 +295,9 @@ func (s *Server) Status() Status {
 	out, err := s.rcon.Exec("status")
 	if err != nil {
 		st := Status{Online: false, Error: err.Error()}
+		s.mu.Lock()
+		s.lastStatus = st
+		s.mu.Unlock()
 		return st
 	}
 	st := ParseStatus(out)
@@ -305,6 +308,12 @@ func (s *Server) Status() Status {
 	s.lastStatus = st
 	s.mu.Unlock()
 	return st
+}
+
+func (s *Server) LastStatus() Status {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.lastStatus
 }
 
 func (s *Server) JobState() Job {

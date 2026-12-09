@@ -25,9 +25,11 @@ type RCON struct {
 	addr     string // preferred address; others are tried if it refuses
 	password string
 
-	mu     sync.Mutex
-	conn   net.Conn
-	nextID int32
+	mu      sync.Mutex
+	conn    net.Conn
+	nextID  int32
+	lastErr error // last failed connect, returned quickly while backing off
+	errAt   time.Time
 }
 
 func NewRCON(addr, password string) *RCON {
@@ -36,21 +38,68 @@ func NewRCON(addr, password string) *RCON {
 
 // lanAddrs lists this PC's IPv4 addresses with the given port. CS2 can bind
 // RCON to the LAN address only, so 127.0.0.1 is not always enough.
+// Link-local (169.254.x.x) adapters are skipped: dialing them just times out.
 func lanAddrs(port string) []string {
 	var out []string
 	ifs, _ := net.InterfaceAddrs()
 	for _, a := range ifs {
-		if ipn, ok := a.(*net.IPNet); ok && ipn.IP.To4() != nil && !ipn.IP.IsLoopback() {
+		if ipn, ok := a.(*net.IPNet); ok && ipn.IP.To4() != nil && !ipn.IP.IsLoopback() && !ipn.IP.IsLinkLocalUnicast() {
 			out = append(out, net.JoinHostPort(ipn.IP.String(), port))
 		}
 	}
 	return out
 }
 
+// dialAny dials the preferred address, loopback and every LAN address in
+// parallel and returns the first that answers.
+func dialAny(preferred string) (net.Conn, string, error) {
+	_, port, _ := net.SplitHostPort(preferred)
+	cands := append([]string{preferred, net.JoinHostPort("127.0.0.1", port)}, lanAddrs(port)...)
+	seen := map[string]bool{}
+	type res struct {
+		c    net.Conn
+		addr string
+		err  error
+	}
+	ch := make(chan res, len(cands))
+	n := 0
+	for _, a := range cands {
+		if seen[a] {
+			continue
+		}
+		seen[a] = true
+		n++
+		go func(a string) {
+			c, err := net.DialTimeout("tcp", a, 1500*time.Millisecond)
+			ch <- res{c, a, err}
+		}(a)
+	}
+	var firstErr error
+	var win *res
+	for i := 0; i < n; i++ {
+		r := <-ch
+		if r.err == nil && win == nil {
+			rr := r
+			win = &rr
+			continue
+		}
+		if r.err == nil {
+			r.c.Close() // a slower duplicate
+		} else if firstErr == nil {
+			firstErr = r.err
+		}
+	}
+	if win != nil {
+		return win.c, win.addr, nil
+	}
+	return nil, "", firstErr
+}
+
 func (r *RCON) SetPassword(pw string) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.password = pw
+	r.lastErr = nil
 	r.closeLocked()
 }
 
@@ -105,19 +154,18 @@ func (r *RCON) connectLocked() error {
 	if r.password == "" {
 		return errors.New("rcon: no password set")
 	}
-	c, err := net.DialTimeout("tcp", r.addr, 3*time.Second)
-	if err != nil {
-		_, port, _ := net.SplitHostPort(r.addr)
-		for _, a := range lanAddrs(port) {
-			if c2, err2 := net.DialTimeout("tcp", a, 2*time.Second); err2 == nil {
-				r.addr, c, err = a, c2, nil
-				break
-			}
-		}
-		if err != nil {
-			return err
-		}
+	// While the server is down, don't redial on every status poll: that
+	// kept the lock busy and delayed Start by up to a minute.
+	if r.lastErr != nil && time.Since(r.errAt) < 2*time.Second {
+		return r.lastErr
 	}
+	c, addr, err := dialAny(r.addr)
+	if err != nil {
+		r.lastErr, r.errAt = err, time.Now()
+		return err
+	}
+	r.lastErr = nil
+	r.addr = addr
 	c.SetDeadline(time.Now().Add(5 * time.Second))
 	id := r.nextID
 	r.nextID++
