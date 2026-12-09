@@ -203,3 +203,38 @@ func TestPresetBatching(t *testing.T) {
 		t.Fatalf("quoted empty value lost")
 	}
 }
+
+func TestDefaultsRefresh(t *testing.T) {
+	os.Setenv("CS2PANEL_DIR", t.TempDir())
+	if err := ensureDataDir(); err != nil {
+		t.Fatal(err)
+	}
+	cat := dataDir() + "/catalog.json"
+	preset := dataDir() + "/presets/armsrace.cfg"
+	// Simulate an old unedited default and a user-edited preset.
+	os.WriteFile(cat, []byte("{}"), 0o644)
+	os.WriteFile(dataDir()+"/.defaults.json", []byte(`{"catalog.json":"`+hashOf([]byte("{}"))+`"}`), 0o644)
+	os.WriteFile(preset, []byte("mp_maxrounds 99"), 0o644)
+	if err := ensureDataDir(); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(cat); string(b) == "{}" {
+		t.Error("unedited catalog was not updated")
+	}
+	if b, _ := os.ReadFile(preset); string(b) != "mp_maxrounds 99" {
+		t.Error("user-edited preset was overwritten")
+	}
+}
+
+func TestLaunchArgs(t *testing.T) {
+	s, _ := setup(t)
+	a := strings.Join(s.LaunchArgs(), " ")
+	if !strings.Contains(a, "-ip 0.0.0.0") || strings.Contains(a, "host_workshop_collection") || !strings.Contains(a, "+map de_dust2") {
+		t.Fatalf("bad args: %s", a)
+	}
+	s.settings.ExtraArgs = "-ip 192.168.0.5"
+	a = strings.Join(s.LaunchArgs(), " ")
+	if strings.Contains(a, "0.0.0.0") || !strings.Contains(a, "-ip 192.168.0.5") || !strings.HasPrefix(a, "-dedicated -console") {
+		t.Fatalf("bad override: %s", a)
+	}
+}

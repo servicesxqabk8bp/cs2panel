@@ -18,11 +18,11 @@ const (
 	rconAuthResponse  = 2
 	rconExecCommand   = 2
 	rconResponseValue = 0
-	rconMaxBody       = 4000 // keep commands well under the server's packet limit
+	rconMaxBody       = 400 // CS2 drops the connection for commands over ~1000 bytes
 )
 
 type RCON struct {
-	addr     string
+	addr     string // preferred address; others are tried if it refuses
 	password string
 
 	mu     sync.Mutex
@@ -32,6 +32,19 @@ type RCON struct {
 
 func NewRCON(addr, password string) *RCON {
 	return &RCON{addr: addr, password: password, nextID: 1}
+}
+
+// lanAddrs lists this PC's IPv4 addresses with the given port. CS2 can bind
+// RCON to the LAN address only, so 127.0.0.1 is not always enough.
+func lanAddrs(port string) []string {
+	var out []string
+	ifs, _ := net.InterfaceAddrs()
+	for _, a := range ifs {
+		if ipn, ok := a.(*net.IPNet); ok && ipn.IP.To4() != nil && !ipn.IP.IsLoopback() {
+			out = append(out, net.JoinHostPort(ipn.IP.String(), port))
+		}
+	}
+	return out
 }
 
 func (r *RCON) SetPassword(pw string) {
@@ -94,7 +107,16 @@ func (r *RCON) connectLocked() error {
 	}
 	c, err := net.DialTimeout("tcp", r.addr, 3*time.Second)
 	if err != nil {
-		return err
+		_, port, _ := net.SplitHostPort(r.addr)
+		for _, a := range lanAddrs(port) {
+			if c2, err2 := net.DialTimeout("tcp", a, 2*time.Second); err2 == nil {
+				r.addr, c, err = a, c2, nil
+				break
+			}
+		}
+		if err != nil {
+			return err
+		}
 	}
 	c.SetDeadline(time.Now().Add(5 * time.Second))
 	id := r.nextID

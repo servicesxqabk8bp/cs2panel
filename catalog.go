@@ -1,7 +1,9 @@
 package main
 
 import (
+	"crypto/sha256"
 	"embed"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io/fs"
@@ -78,12 +80,17 @@ func (c *Catalog) Preset(id string) (Preset, bool) {
 // built-in defaults on first run, so presets can be edited without a rebuild.
 func dataDir() string { return filepath.Join(exeDir(), "data") }
 
+// ensureDataDir copies the built-in defaults into data/. A file is updated
+// with a newer built-in version only if nobody edited it (tracked by hash in
+// data/.defaults.json), so local edits are never overwritten.
 func ensureDataDir() error {
 	dd := dataDir()
-	if _, err := os.Stat(filepath.Join(dd, "catalog.json")); err == nil {
-		return nil
+	recPath := filepath.Join(dd, ".defaults.json")
+	rec := map[string]string{}
+	if b, err := os.ReadFile(recPath); err == nil {
+		json.Unmarshal(b, &rec)
 	}
-	return fs.WalkDir(defaultsFS, "defaults", func(p string, d fs.DirEntry, err error) error {
+	err := fs.WalkDir(defaultsFS, "defaults", func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -92,15 +99,36 @@ func ensureDataDir() error {
 		if d.IsDir() {
 			return os.MkdirAll(target, 0o755)
 		}
-		if _, err := os.Stat(target); err == nil {
-			return nil // never overwrite user edits
-		}
-		b, err := defaultsFS.ReadFile(p)
+		want, err := defaultsFS.ReadFile(p)
 		if err != nil {
 			return err
 		}
-		return os.WriteFile(target, b, 0o644)
+		wantHash := hashOf(want)
+		if have, err := os.ReadFile(target); err == nil {
+			haveHash := hashOf(have)
+			if haveHash == wantHash {
+				rec[rel] = wantHash
+				return nil
+			}
+			if rec[rel] != haveHash {
+				return nil // edited by the user: keep it
+			}
+			logf("updating %s to the new built-in version", rel)
+		}
+		if err := os.WriteFile(target, want, 0o644); err != nil {
+			return err
+		}
+		rec[rel] = wantHash
+		return nil
 	})
+	b, _ := json.MarshalIndent(rec, "", "  ")
+	os.WriteFile(recPath, b, 0o644)
+	return err
+}
+
+func hashOf(b []byte) string {
+	h := sha256.Sum256(b)
+	return hex.EncodeToString(h[:])
 }
 
 // readData reads a file from data/, falling back to the built-in copy.

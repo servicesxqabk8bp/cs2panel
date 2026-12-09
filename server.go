@@ -34,7 +34,11 @@ func settingsPath() string { return filepath.Join(exeDir(), "settings.json") }
 func LoadSettings() *Settings {
 	s := &Settings{Port: 27015, StartMap: "de_dust2", MaxPlayers: 20, HTTPAddr: "127.0.0.1:8080"}
 	if b, err := os.ReadFile(settingsPath()); err == nil {
-		json.Unmarshal(b, s)
+		b = bytes.TrimPrefix(b, []byte("\xef\xbb\xbf")) // Notepad/PowerShell BOM
+		if err := json.Unmarshal(b, s); err != nil {
+			logf("settings.json is not valid (%v); kept a copy as settings.json.bad", err)
+			os.WriteFile(settingsPath()+".bad", b, 0o644)
+		}
 	}
 	if s.RCONPassword == "" {
 		buf := make([]byte, 8)
@@ -161,8 +165,7 @@ type Server struct {
 	settings *Settings
 	catalog  *Catalog
 	rcon     *RCON
-	proc     *exec.Cmd
-	procDone chan struct{}
+	launched time.Time // when we last started cs2.exe
 
 	collectionHosted bool
 	job              Job
@@ -177,24 +180,19 @@ func NewServer(s *Settings, c *Catalog) *Server {
 	}
 }
 
+// ProcRunning reports "starting": we launched the server recently and it may
+// not answer RCON yet. Once it is up, the RCON status is the source of truth.
 func (s *Server) ProcRunning() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.proc == nil {
-		return false
-	}
-	select {
-	case <-s.procDone:
-		return false
-	default:
-		return true
-	}
+	return !s.launched.IsZero() && time.Since(s.launched) < 4*time.Minute
 }
 
 func (s *Server) LaunchArgs() []string {
 	st := s.settings
 	args := []string{
 		"-dedicated", "-console", "-usercon", "-dev", "-norestart", "-insecure", "-nobots", "-condebug",
+		"-ip", "0.0.0.0",
 		"-port", strconv.Itoa(st.Port),
 		"-maxplayers", strconv.Itoa(st.MaxPlayers),
 		"+sv_lan", "1",
@@ -202,11 +200,22 @@ func (s *Server) LaunchArgs() []string {
 		"+game_type", "0", "+game_mode", "1",
 		"+map", st.StartMap,
 	}
-	if s.catalog.Collection != "" {
-		args = append(args, "+host_workshop_collection", s.catalog.Collection)
-	}
+	// The Workshop collection is hosted on first use of a collection map:
+	// hosting it at launch would override the start map.
 	if st.ExtraArgs != "" {
-		args = append(args, strings.Fields(st.ExtraArgs)...)
+		extra := strings.Fields(st.ExtraArgs)
+		for _, e := range extra {
+			if e == "-ip" { // user picked their own address: drop ours
+				for i, a := range args {
+					if a == "-ip" {
+						args = append(args[:i:i], args[i+2:]...)
+						break
+					}
+				}
+				break
+			}
+		}
+		args = append(args, extra...)
 	}
 	return args
 }
@@ -232,7 +241,7 @@ func (s *Server) installGamemodes() error {
 
 func (s *Server) Start() error {
 	if s.ProcRunning() {
-		return errors.New("server is already running")
+		return errors.New("server is already starting")
 	}
 	if _, err := s.rcon.Exec("echo ping"); err == nil {
 		return errors.New("a server is already answering on this port; stop it first")
@@ -244,20 +253,15 @@ func (s *Server) Start() error {
 		logf("could not write gamemodes_server.txt: %v (player limit may stay at 10)", err)
 	}
 	exe := cs2Exe(s.settings.CS2Dir)
-	cmd := exec.Command(exe, s.LaunchArgs()...)
-	cmd.Dir = filepath.Dir(exe)
-	newConsole(cmd)
-	if err := cmd.Start(); err != nil {
+	if err := launchServer(exe, filepath.Dir(exe), s.LaunchArgs()); err != nil {
 		return err
 	}
-	done := make(chan struct{})
-	go func() { cmd.Wait(); close(done) }()
 	s.mu.Lock()
-	s.proc, s.procDone = cmd, done
-	s.collectionHosted = s.catalog.Collection != ""
+	s.launched = time.Now()
+	s.collectionHosted = false
 	s.mu.Unlock()
 	s.rcon.SetPassword(s.settings.RCONPassword)
-	logf("started %s %s", exe, strings.Join(s.LaunchArgs(), " "))
+	logf("started %s %s", exe, strings.ReplaceAll(strings.Join(s.LaunchArgs(), " "), s.settings.RCONPassword, "********"))
 	go s.afterStart()
 	return nil
 }
@@ -276,18 +280,13 @@ func (s *Server) afterStart() {
 }
 
 func (s *Server) Stop() error {
-	s.rcon.Exec("quit")
-	s.rcon.Close()
 	s.mu.Lock()
-	proc, done := s.proc, s.procDone
+	s.launched = time.Time{}
 	s.mu.Unlock()
-	if proc == nil {
-		return nil
-	}
-	select {
-	case <-done:
-	case <-time.After(10 * time.Second):
-		proc.Process.Kill()
+	_, err := s.rcon.Exec("quit")
+	s.rcon.Close()
+	if err != nil {
+		return fmt.Errorf("server did not take the quit command (%v); close its window by hand", err)
 	}
 	return nil
 }
@@ -299,6 +298,9 @@ func (s *Server) Status() Status {
 		return st
 	}
 	st := ParseStatus(out)
+	if st.Max == 0 {
+		st.Max = s.settings.MaxPlayers // CS2 often reports "(0 max)"
+	}
 	s.mu.Lock()
 	s.lastStatus = st
 	s.mu.Unlock()
@@ -442,7 +444,7 @@ func (s *Server) waitForMap(expect, prev string, timeout time.Duration) (string,
 
 // ClearWorkshopCache deletes downloaded Workshop maps (fixes "map mismatch").
 func (s *Server) ClearWorkshopCache() (string, error) {
-	if s.ProcRunning() {
+	if _, err := s.rcon.Exec("echo ping"); err == nil {
 		return "", errors.New("stop the server first")
 	}
 	dir := filepath.Join(s.settings.CS2Dir, "game", "bin", "win64", "steamapps", "workshop")

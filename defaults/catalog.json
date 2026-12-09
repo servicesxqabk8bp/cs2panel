@@ -42,7 +42,7 @@
     {
       "name": "CS 1.6 classic",
       "maps": [
-        {"name": "Mansion", "map": "cs_mansion2", "source": "collection"},
+        {"name": "Mansion", "map": "cs2_mansion", "source": "collection"},
         {"name": "Dust", "map": "de_dust", "source": "collection"},
         {"name": "Assault", "map": "cs_assault", "source": "collection"},
         {"name": "Aztec", "map": "de_aztec", "source": "collection"}
@@ -55,7 +55,7 @@
         {"name": "Snowball Dust2", "source": "workshop", "id": "3812137116", "mode": "casual", "preset": "none", "note": "Snowball fight, no plugins"},
         {"name": "de_dust2_christmas", "source": "workshop", "id": "3620630831"},
         {"name": "de_mirage_christmas", "source": "workshop", "id": "3620635379"},
-        {"name": "de_dust2_winter", "source": "workshop", "id": "3123662119", "note": "Workshop ID not verified yet"}
+        {"name": "de_dust2_winter", "source": "workshop", "id": "3123662119"}
       ]
     },
     {

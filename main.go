@@ -164,7 +164,10 @@ func (a *App) routes() http.Handler {
 		writeJSON(w, map[string]bool{"ok": true})
 	}))
 	mux.HandleFunc("/api/server/stop", a.guard(func(w http.ResponseWriter, r *http.Request) {
-		a.srv.Stop()
+		if err := a.srv.Stop(); err != nil {
+			writeErr(w, err)
+			return
+		}
 		writeJSON(w, map[string]bool{"ok": true})
 	}))
 	mux.HandleFunc("/api/settings", a.guard(func(w http.ResponseWriter, r *http.Request) {
