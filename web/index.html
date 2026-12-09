@@ -66,6 +66,9 @@
   <button id="stopBtn" class="danger" hidden>Stop server</button>
 </header>
 
+<div id="tempWarn" class="banner" hidden>
+  <b>The panel is running from inside the zip.</b> Windows put it in a temporary folder, so settings and logs will be lost. Close it, right-click the zip → Extract All, and run cs2panel.exe from the extracted folder.
+</div>
 <div id="setup" class="banner" hidden>
   <b>CS2 not found on this PC.</b> In Steam: right-click Counter-Strike 2 → Manage → Browse local files, copy the folder path from the address bar and paste it here.
   <div class="row" style="margin-top:8px">
@@ -270,6 +273,7 @@ async function refresh() {
   $("startBtn").hidden = st.online || state.proc; $("stopBtn").hidden = !(st.online || state.proc);
   $("startBtn").disabled = !state.cs2_found;
   $("setup").hidden = state.cs2_found;
+  $("tempWarn").hidden = !state.in_temp;
   if (firstState) { $("cs2dir").value = state.cs2_dir || ""; $("startMap").value = state.start_map; $("catUrl").value = state.catalog_url || ""; firstState = false; }
   const j = state.job;
   $("job").innerHTML = j.title ? `<b>${j.running ? "⏳" : j.error ? "⚠" : "✓"} ${esc(j.title)}</b><ul>${(j.steps || []).map(s => `<li>${esc(s)}</li>`).join("")}${j.error ? `<li class="err">${esc(j.error)}</li>` : ""}</ul>` : "";
@@ -284,7 +288,7 @@ async function refreshConsole() {
 }
 
 loadCatalog().then(refresh);
-setInterval(refresh, 2500);
+setInterval(refresh, 5000);
 setInterval(refreshConsole, 3000);
 </script>
 </body>

@@ -105,7 +105,7 @@ func setup(t *testing.T) (*Server, *fakeCS2) {
 }
 
 func waitJob(t *testing.T, s *Server) Job {
-	for i := 0; i < 200; i++ {
+	for i := 0; i < 600; i++ {
 		j := s.JobState()
 		if !j.Running {
 			return j
@@ -180,7 +180,11 @@ func TestPlayCollectionAndWorkshop(t *testing.T) {
 		t.Fatal(j.Error)
 	}
 	all := f.all()
-	if !strings.Contains(all, "host_workshop_collection 3627349160") || !strings.Contains(all, "ds_workshop_changelevel cs_assault") {
+	iLeave, iHost := strings.Index(all, "changelevel de_dust2"), strings.Index(all, "host_workshop_collection 3627349160")
+	if iLeave < 0 || iHost < iLeave {
+		t.Fatalf("should leave the Workshop map before hosting the collection:\n%s", all)
+	}
+	if !strings.Contains(all, "ds_workshop_changelevel cs_assault") {
 		t.Fatalf("collection flow wrong:\n%s", all)
 	}
 }

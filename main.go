@@ -47,6 +47,12 @@ func logf(format string, a ...any) {
 	log.Println(line)
 }
 
+// runningFromZip detects Explorer's "run from inside the zip" temp folder.
+func runningFromZip() bool {
+	d := strings.ToLower(exeDir())
+	return strings.Contains(d, `\temp\`) && strings.Contains(d, ".zip")
+}
+
 func exeDir() string {
 	if d := os.Getenv("CS2PANEL_DIR"); d != "" {
 		return d
@@ -147,6 +153,7 @@ func (a *App) routes() http.Handler {
 			"start_map":   a.settings.StartMap,
 			"catalog_url": a.settings.CatalogURL,
 			"max_players": a.settings.MaxPlayers,
+			"in_temp":     runningFromZip(),
 		})
 	}))
 	mux.HandleFunc("/api/catalog", a.guard(func(w http.ResponseWriter, r *http.Request) {

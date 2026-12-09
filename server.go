@@ -168,6 +168,7 @@ type Server struct {
 	launched time.Time // when we last started cs2.exe
 
 	collectionHosted bool
+	onWorkshopMap    bool // a single map loaded with host_workshop_map
 	job              Job
 	lastStatus       Status
 }
@@ -382,13 +383,26 @@ func (s *Server) play(m MapEntry, mode Mode, preset Preset) error {
 		cmd = "host_workshop_map " + m.ID
 		s.mu.Lock()
 		s.collectionHosted = false
+		s.onWorkshopMap = true
 		s.mu.Unlock()
 	case "collection":
 		s.mu.Lock()
 		hosted := s.collectionHosted
 		s.mu.Unlock()
 		if !hosted {
-			s.step("Re-hosting Workshop collection %s", s.catalog.Collection)
+			s.mu.Lock()
+			onWS := s.onWorkshopMap
+			s.mu.Unlock()
+			if onWS {
+				// Hosting the collection on top of a single Workshop map
+				// crashes CS2, so go through an official map first.
+				s.step("Leaving the Workshop map via %s first", s.settings.StartMap)
+				s.rcon.Exec("changelevel " + s.settings.StartMap)
+				s.waitForMap(s.settings.StartMap, prev.Map, 90*time.Second)
+				time.Sleep(3 * time.Second)
+				prev.Map = s.settings.StartMap
+			}
+			s.step("Hosting Workshop collection %s", s.catalog.Collection)
 			s.rcon.Exec("host_workshop_collection " + s.catalog.Collection)
 			s.waitForMap("", prev.Map, 120*time.Second)
 			// Let the collection finish loading before switching again:
@@ -396,11 +410,15 @@ func (s *Server) play(m MapEntry, mode Mode, preset Preset) error {
 			time.Sleep(8 * time.Second)
 			s.mu.Lock()
 			s.collectionHosted = true
+			s.onWorkshopMap = false
 			s.mu.Unlock()
 		}
 		cmd, expect = "ds_workshop_changelevel "+m.Map, m.Map
 	default:
 		cmd, expect = "changelevel "+m.Map, m.Map
+		s.mu.Lock()
+		s.onWorkshopMap = false
+		s.mu.Unlock()
 	}
 	if _, err := s.rcon.Exec(cmd); err != nil {
 		return err
