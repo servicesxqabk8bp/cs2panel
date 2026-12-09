@@ -161,8 +161,10 @@ func TestPlayCollectionAndWorkshop(t *testing.T) {
 		if g.Name == "CS 1.6 classic" {
 			classic = g.Maps[2]
 		}
-		if g.Name == "Christmas" {
-			xmas = g.Maps[0]
+		for _, m := range g.Maps {
+			if m.ID == "3812137116" {
+				xmas = m
+			}
 		}
 	}
 	s.Play(xmas, "casual", "none")
