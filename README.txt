@@ -13,10 +13,13 @@ CS2 LAN panel
 5. Pick a map, check Mode and Rules, press Go. Friends join through the
    Community Server Browser > LAN tab, as before.
 
-Files the panel creates next to the exe:
-  settings.json   CS2 folder, RCON password, start map
-  data\           maps (catalog.json), presets\*.cfg, base.cfg (applied after every map change)
-  cs2panel.log    activity log
+Files next to the exe (all config lives here, nothing elsewhere on the PC):
+  data\catalog.json          maps, modes, preset list
+  data\presets\*.cfg         rule presets (competitive.cfg, armsrace.cfg)
+  data\base.cfg              applied after every map change (hostname, team rules)
+  data\gamemodes_server.txt  player limits, copied into CS2 when the server starts
+  settings.json              created on first run: CS2 folder, RCON password, start map
+  cs2panel.log               activity log
 
 Edit data\catalog.json or data\presets\*.cfg and press "Reload maps and presets".
 

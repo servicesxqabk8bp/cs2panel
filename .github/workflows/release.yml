@@ -26,6 +26,7 @@ jobs:
           mkdir -p dist/cs2panel
           GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=$V" -o dist/cs2panel/cs2panel.exe .
           cp README.txt dist/cs2panel/
+          cp -r defaults dist/cs2panel/data
           (cd dist && zip -r "cs2panel-$V-windows.zip" cs2panel)
           cp "dist/cs2panel-$V-windows.zip" dist/cs2panel-windows.zip
       - name: Publish release
