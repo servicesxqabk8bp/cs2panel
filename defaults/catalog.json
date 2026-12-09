@@ -1,5 +1,6 @@
 {
   "collection": "3627349160",
+  "image_url": "https://raw.githubusercontent.com/MurkyYT/cs2-map-icons/main/images/thumbs/{map}_png.png",
   "modes": [
     {"id": "competitive", "name": "Competitive", "game_type": 0, "game_mode": 1},
     {"id": "casual", "name": "Casual", "game_type": 0, "game_mode": 0},

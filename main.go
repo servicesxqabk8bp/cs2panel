@@ -14,6 +14,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -211,12 +212,26 @@ func (a *App) routes() http.Handler {
 		var in struct {
 			Group, Index int
 			Mode, Preset string
+			Workshop     string // play any Workshop map by ID (e.g. new maps found in the collection)
+			Name         string
 		}
 		if err := readJSON(r, &in); err != nil {
 			writeErr(w, err)
 			return
 		}
 		c := a.srv.catalog
+		if in.Workshop != "" {
+			if _, err := strconv.ParseUint(in.Workshop, 10, 64); err != nil {
+				writeErr(w, errors.New("bad Workshop ID"))
+				return
+			}
+			if err := a.srv.Play(MapEntry{Name: nz(in.Name, "Workshop "+in.Workshop), Source: "workshop", ID: in.Workshop}, in.Mode, in.Preset); err != nil {
+				writeErr(w, err)
+				return
+			}
+			writeJSON(w, map[string]bool{"ok": true})
+			return
+		}
 		if in.Group < 0 || in.Group >= len(c.Groups) || in.Index < 0 || in.Index >= len(c.Groups[in.Group].Maps) {
 			writeErr(w, errors.New("unknown map"))
 			return
@@ -296,6 +311,7 @@ func (a *App) routes() http.Handler {
 		writeJSON(w, map[string]string{"log": a.srv.ConsoleLog(200)})
 	}))
 	mux.HandleFunc("/api/workshop/info", a.guard(workshopInfo))
+	mux.HandleFunc("/api/workshop/collection", a.guard(workshopCollection))
 	return mux
 }
 

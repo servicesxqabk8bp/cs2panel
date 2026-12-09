@@ -1,5 +1,5 @@
-CS2 LAN panel 0.1.0
-===================
+CS2 LAN panel
+=============
 
 1. Extract this zip anywhere (Desktop or Downloads is fine).
 2. Double-click cs2panel.exe.

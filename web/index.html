@@ -34,7 +34,7 @@
   .group-name { margin: 14px 0 6px; font-weight: 600; color: var(--muted); font-size: 13px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
   .card { position: relative; background: var(--panel2); border: 2px solid transparent; border-radius: 8px; padding: 0; overflow: hidden; text-align: left; height: 92px; display: flex; flex-direction: column; justify-content: flex-end; }
-  .card .img { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: .55; }
+  .card .img { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: .6; }
   .card .label { position: relative; padding: 6px 8px; background: linear-gradient(transparent, rgba(0,0,0,.75)); }
   .card .name { font-weight: 600; }
   .card .sub { font-size: 11px; color: #c9d1dc; }
@@ -161,37 +161,59 @@ async function loadCatalog() {
 
 function esc(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 
+function norm(s) { return String(s || "").toLowerCase().replace(/[^a-z0-9]/g, ""); }
+
+// Pictures: official maps from the image_url pattern, Workshop maps from Steam,
+// collection maps by matching their name against the collection's Workshop titles.
+let thumbs = {}, collection = [];
+function collectionMatch(m) {
+  const keys = [norm(m.map), norm(m.map.replace(/^[a-z]+_/, "")), norm(m.name)].filter(k => k.length > 2);
+  return collection.find(c => keys.some(k => norm(c.title).includes(k)));
+}
+function imageFor(m) {
+  if (m.image) return m.image;
+  if (m.source === "workshop") return thumbs[m.id]?.preview || "";
+  if (m.source === "collection") return collectionMatch(m)?.preview || "";
+  return catalog.image_url && m.map ? catalog.image_url.replace("{map}", m.map) : "";
+}
+function extraCollectionMaps() {
+  const used = new Set();
+  catalog.groups.forEach(g => g.maps.forEach(m => { if (m.source === "collection") { const c = collectionMatch(m); if (c) used.add(c.id); } if (m.source === "workshop") used.add(m.id); }));
+  return collection.filter(c => !used.has(c.id) && c.title).map(c => ({ name: c.title, source: "workshop", id: c.id, note: "From your collection", extra: true }));
+}
+function allGroups() {
+  const extra = extraCollectionMaps();
+  return extra.length ? [...catalog.groups, { name: "More from your CS 1.6 collection", maps: extra, extra: true }] : catalog.groups;
+}
+function card(m, gi, i, cur) {
+  const isSel = sel && sel.g === gi && sel.i === i;
+  const isCur = m.map && cur && m.map.toLowerCase() === cur;
+  const sub = m.note || (m.source === "workshop" ? "Workshop " + m.id : m.map);
+  const img = imageFor(m);
+  return `<button class="card${isSel ? " sel" : ""}${isCur ? " current" : ""}" data-g="${gi}" data-i="${i}" title="${esc(sub)}">
+    <div class="img"${img ? ` style="background-image:url('${esc(img)}')"` : ""}></div>
+    <div class="label"><div class="name">${esc(m.name)}</div><div class="sub">${esc(sub)}</div></div></button>`;
+}
 function renderMaps() {
   const cur = state?.status?.map?.toLowerCase();
-  $("maps").innerHTML = catalog.groups.map((g, gi) => `
+  $("maps").innerHTML = allGroups().map((g, gi) => `
     <div class="group-name">${esc(g.name)}</div>
-    <div class="grid">${g.maps.map((m, i) => {
-      const isSel = sel && sel.g === gi && sel.i === i;
-      const isCur = m.map && cur && m.map.toLowerCase() === cur;
-      const sub = m.note || (m.source === "workshop" ? "Workshop " + m.id : m.map);
-      return `<button class="card${isSel ? " sel" : ""}${isCur ? " current" : ""}" data-g="${gi}" data-i="${i}" title="${esc(sub)}">
-        <div class="img" data-ws="${m.source === "workshop" ? m.id : ""}"></div>
-        <div class="label"><div class="name">${esc(m.name)}</div><div class="sub">${esc(sub)}</div></div></button>`;
-    }).join("")}</div>`).join("");
-  applyThumbs();
+    <div class="grid">${g.maps.map((m, i) => card(m, gi, i, cur)).join("")}</div>`).join("");
 }
+function selectedMap() { return sel ? allGroups()[sel.g]?.maps[sel.i] : null; }
 
-let thumbs = {};
 async function loadThumbs() {
   const ids = catalog.groups.flatMap(g => g.maps).filter(m => m.source === "workshop").map(m => m.id);
-  if (!ids.length) return;
-  try { thumbs = await api("/api/workshop/info?ids=" + ids.join(",")); applyThumbs(); } catch (e) {}
-}
-function applyThumbs() {
-  document.querySelectorAll(".img[data-ws]").forEach(el => {
-    const t = thumbs[el.dataset.ws]; if (t && t.preview) el.style.backgroundImage = `url("${t.preview}")`;
-  });
+  try { if (ids.length) thumbs = await api("/api/workshop/info?ids=" + ids.join(",")); } catch (e) {}
+  try { if (catalog.collection) collection = await api("/api/workshop/collection?id=" + catalog.collection); } catch (e) {}
+  renderMaps();
 }
 
 function updateSummary() {
   const btn = $("goBtn");
   if (!sel) { $("summary").textContent = "Pick a map."; btn.disabled = true; return; }
-  const m = catalog.groups[sel.g].maps[sel.i];
+  const m = selectedMap();
+  if (!m) { sel = null; return updateSummary(); }
   const mode = catalog.modes.find(x => x.id === $("mode").value);
   const p = catalog.presets.find(x => x.id === $("preset").value);
   $("summary").innerHTML = `<b>${esc(m.name)}</b> · ${esc(mode?.name)} · ${esc(p?.name)}`;
@@ -206,13 +228,17 @@ function updateSummary() {
 $("maps").addEventListener("click", (e) => {
   const c = e.target.closest(".card"); if (!c) return;
   sel = { g: +c.dataset.g, i: +c.dataset.i };
-  const d = mapDefaults(catalog.groups[sel.g].maps[sel.i]);
+  const d = mapDefaults(selectedMap());
   $("mode").value = d.mode; $("preset").value = d.preset;
   renderMaps(); updateSummary();
 });
 $("mode").onchange = updateSummary;
 $("preset").onchange = updateSummary;
-$("goBtn").onclick = () => act(() => api("/api/play", { group: sel.g, index: sel.i, mode: $("mode").value, preset: $("preset").value }), "Changing map…");
+$("goBtn").onclick = () => {
+  const m = selectedMap(), body = { mode: $("mode").value, preset: $("preset").value };
+  Object.assign(body, m.extra ? { workshop: m.id, name: m.name } : { group: sel.g, index: sel.i });
+  act(() => api("/api/play", body), "Changing map…");
+};
 $("reapply").onclick = () => act(() => api("/api/preset", { preset: $("preset").value }), "Rules applied");
 $("actions").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;

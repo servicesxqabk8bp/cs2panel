@@ -24,7 +24,10 @@ var (
 // from Steam's public API (no key needed). Failures are silent: the UI just
 // shows plain cards.
 func workshopInfo(w http.ResponseWriter, r *http.Request) {
-	ids := strings.Split(r.URL.Query().Get("ids"), ",")
+	writeJSON(w, fetchWorkshop(strings.Split(r.URL.Query().Get("ids"), ",")))
+}
+
+func fetchWorkshop(ids []string) map[string]wsInfo {
 	var missing []string
 	wsMu.Lock()
 	for _, id := range ids {
@@ -69,5 +72,61 @@ func workshopInfo(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	wsMu.Unlock()
-	writeJSON(w, res)
+	return res
+}
+
+var (
+	collMu    sync.Mutex
+	collCache = map[string][]string{}
+)
+
+type collItem struct {
+	ID string `json:"id"`
+	wsInfo
+}
+
+// workshopCollection lists the maps in a Workshop collection with titles and
+// preview images, so collection cards get pictures and newly added maps show up.
+func workshopCollection(w http.ResponseWriter, r *http.Request) {
+	id := r.URL.Query().Get("id")
+	if _, err := strconv.ParseUint(id, 10, 64); err != nil {
+		writeJSON(w, []collItem{})
+		return
+	}
+	collMu.Lock()
+	children, ok := collCache[id]
+	collMu.Unlock()
+	if !ok {
+		form := url.Values{"collectioncount": {"1"}, "publishedfileids[0]": {id}}
+		cl := &http.Client{Timeout: 8 * time.Second}
+		if resp, err := cl.PostForm("https://api.steampowered.com/ISteamRemoteStorage/GetCollectionDetails/v1/", form); err == nil {
+			var out struct {
+				Response struct {
+					Details []struct {
+						Children []struct {
+							ID       string `json:"publishedfileid"`
+							FileType int    `json:"filetype"`
+						} `json:"children"`
+					} `json:"collectiondetails"`
+				} `json:"response"`
+			}
+			if json.NewDecoder(resp.Body).Decode(&out) == nil && len(out.Response.Details) > 0 {
+				for _, c := range out.Response.Details[0].Children {
+					if c.FileType == 0 {
+						children = append(children, c.ID)
+					}
+				}
+				collMu.Lock()
+				collCache[id] = children
+				collMu.Unlock()
+			}
+			resp.Body.Close()
+		}
+	}
+	info := fetchWorkshop(children)
+	items := []collItem{}
+	for _, c := range children {
+		items = append(items, collItem{ID: c, wsInfo: info[c]})
+	}
+	writeJSON(w, items)
 }

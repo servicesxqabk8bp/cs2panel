@@ -38,6 +38,7 @@ type MapEntry struct {
 	Mode   string `json:"mode,omitempty"`
 	Preset string `json:"preset,omitempty"`
 	Note   string `json:"note,omitempty"`
+	Image  string `json:"image,omitempty"` // optional picture URL; overrides the automatic one
 }
 
 type Group struct {
@@ -46,11 +47,13 @@ type Group struct {
 }
 
 type Catalog struct {
-	Collection string   `json:"collection"`
-	Modes      []Mode   `json:"modes"`
-	Presets    []Preset `json:"presets"`
-	Groups     []Group  `json:"groups"`
-	Origin     string   `json:"origin"` // where it was loaded from (shown in the UI)
+	Collection string `json:"collection"`
+	// ImageURL is a pattern for official map pictures; {map} is replaced by the map file name.
+	ImageURL string   `json:"image_url"`
+	Modes    []Mode   `json:"modes"`
+	Presets  []Preset `json:"presets"`
+	Groups   []Group  `json:"groups"`
+	Origin   string   `json:"origin"` // where it was loaded from (shown in the UI)
 }
 
 func (c *Catalog) Mode(id string) (Mode, bool) {
@@ -133,8 +136,13 @@ func LoadCatalog(url string) (*Catalog, error) {
 		return nil, fmt.Errorf("catalog.json: %w", err)
 	}
 	c.Origin = "data/catalog.json"
+	if c.ImageURL == "" {
+		c.ImageURL = defaultImageURL // older data/catalog.json without the field
+	}
 	return &c, nil
 }
+
+const defaultImageURL = "https://raw.githubusercontent.com/MurkyYT/cs2-map-icons/main/images/thumbs/{map}_png.png"
 
 // PresetLines returns the console lines of a preset.
 func PresetLines(p Preset) ([]string, error) {
