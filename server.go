@@ -191,7 +191,7 @@ func (s *Server) ProcRunning() bool {
 func (s *Server) LaunchArgs() []string {
 	st := s.settings
 	args := []string{
-		"-dedicated", "-console", "-usercon", "-dev", "-norestart", "-insecure", "-nobots", "-condebug",
+		"-dedicated", "-console", "-usercon", "-dev", "-norestart", "-insecure", "-condebug",
 		"-ip", "0.0.0.0",
 		"-port", strconv.Itoa(st.Port),
 		"-maxplayers", strconv.Itoa(st.MaxPlayers),
@@ -391,6 +391,9 @@ func (s *Server) play(m MapEntry, mode Mode, preset Preset) error {
 			s.step("Re-hosting Workshop collection %s", s.catalog.Collection)
 			s.rcon.Exec("host_workshop_collection " + s.catalog.Collection)
 			s.waitForMap("", prev.Map, 120*time.Second)
+			// Let the collection finish loading before switching again:
+			// switching right away crashed the server once on first use.
+			time.Sleep(8 * time.Second)
 			s.mu.Lock()
 			s.collectionHosted = true
 			s.mu.Unlock()
