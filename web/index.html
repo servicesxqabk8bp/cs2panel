@@ -67,10 +67,6 @@
   .badge.now { background: var(--ok); color: #052; }
   .badge.ws { background: #2b5f8a; color: #fff; }
   .badge.new { background: #3d84bd; color: #fff; }
-  .badge.dl { background: #f0a63a; color: #311; }
-  .wsbar { display: flex; gap: 10px; align-items: center; padding: 8px 14px; background: #3a2a12; border-top: 1px solid #f0a63a; font-size: 13px; }
-  .wsbar span { flex: 1; }
-  .job .prog { color: #f0a63a; }
   .empty { grid-column: 1 / -1; color: var(--muted); padding: 30px; text-align: center; }
   .playfoot { display: flex; align-items: center; gap: 14px; padding: 10px 14px; background: rgba(0,0,0,.35); border-top: 1px solid rgba(255,255,255,.05); position: sticky; bottom: 0; }
   .summary { flex: 1; font: 600 15px var(--font); letter-spacing: .5px; }
@@ -123,7 +119,6 @@
         </aside>
         <div class="maps" id="maps"></div>
       </div>
-      <div class="wsbar" id="wsBar" hidden><span id="wsText"></span><button id="wsDl">Download them now</button></div>
       <div class="job" id="job"></div>
       <div class="playfoot">
         <div class="summary" id="summary">Pick a map</div>
@@ -173,7 +168,7 @@ let catalog = null, actions = [], state = null;
 let sel = null;          // selected map entry
 let groupIdx = 0;        // active group tab
 let installed = [];      // map names found in the CS2 install
-let thumbs = {}, collection = [], wsStatus = null;
+let thumbs = {}, collection = [];
 let curMode = "competitive", curPreset = "competitive";
 
 // Display names for official maps, used for installed maps the catalog doesn't name.
@@ -226,12 +221,6 @@ function groups() {
   return gs.filter(g => g.maps.length);
 }
 
-// Workshop ID behind a card (single map, or the matching collection map).
-const wsId = (m) => m.source === "workshop" ? m.id : m.source === "collection" ? collectionMatch(m)?.id : "";
-function notDownloaded(m) {
-  const id = wsId(m);
-  return !!(id && wsStatus && wsStatus.cached && wsStatus.cached[id] === false);
-}
 function bgFor(m) {
   if (m.image) return m.image;
   if (m.source === "workshop") return thumbs[m.id]?.preview || collection.find(c => c.id === m.id)?.preview || "";
@@ -263,7 +252,6 @@ function renderMaps() {
     const bg = bgFor(m), icon = iconFor(m);
     const isCur = m.map && cur && m.map.toLowerCase() === cur;
     const badge = isCur ? `<span class="badge now">NOW</span>`
-      : notDownloaded(m) ? `<span class="badge dl" title="The server will download it first (can take minutes)">DOWNLOAD</span>`
       : (m.source === "workshop" || m.source === "collection") ? `<span class="badge ws">WORKSHOP</span>`
       : m.found ? `<span class="badge new">EXTRA</span>` : "";
     const sub = m.note || (m.source === "workshop" ? "" : m.map);
@@ -284,7 +272,7 @@ function updateSummary() {
   $("modeHint").textContent = mode?.max_players && humans > mode.max_players ? `${humans} players connected, but ${mode.name} allows ${mode.max_players}.` : "";
   const line = `<small>${esc(mode?.name)} · ${esc(p?.name)}</small>`;
   if (!sel) { $("summary").innerHTML = "Pick a map" + line; btn.disabled = true; btn.textContent = "GO"; return; }
-  $("summary").innerHTML = esc(sel.name) + line + (notDownloaded(sel) ? `<small style="color:#f0a63a">Not downloaded yet: the server downloads it first (can take a few minutes, the current map keeps running)</small>` : "");
+  $("summary").innerHTML = esc(sel.name) + line;
   const online = state?.status?.online, busy = state?.job?.running;
   btn.disabled = !online || busy;
   btn.textContent = busy ? "…" : online ? "GO" : "OFFLINE";
@@ -330,10 +318,6 @@ $("setupSave").onclick = () => saveDir($("setupDir").value);
 $("saveStart").onclick = () => act(() => api("/api/settings", { start_map: $("startMap").value }), "Saved");
 $("saveCat").onclick = () => act(() => api("/api/settings", { catalog_url: $("catUrl").value }), "Saved. Press Reload to use it.");
 $("reloadCat").onclick = async () => { await act(() => api("/api/catalog/reload", {}), "Reloaded"); loadCatalog(); };
-$("wsDl").onclick = () => {
-  if (confirm("Download all Workshop maps now?\n\nThe server switches through each missing map while it downloads, then goes back to the start map. Best done before everyone joins."))
-    act(() => api("/api/workshop/predownload", {}), "Downloading Workshop maps…");
-};
 $("clearWs").onclick = () => act(() => api("/api/workshop/clear", {}), "Workshop cache cleared");
 
 // ---------- loading / polling ----------
@@ -350,17 +334,7 @@ async function loadExtras() {
   const ids = catalog.groups.flatMap(g => g.maps).filter(m => m.source === "workshop").map(m => m.id);
   try { if (ids.length) thumbs = await api("/api/workshop/info?ids=" + ids.join(",")); } catch (e) {}
   try { if (catalog.collection) collection = await api("/api/workshop/collection?id=" + catalog.collection); } catch (e) {}
-  await loadWsStatus();
-}
-async function loadWsStatus() {
-  try { wsStatus = await api("/api/workshop/status"); } catch (e) {}
-  renderWsBar(); renderMaps(); updateSummary();
-}
-function renderWsBar() {
-  const n = wsStatus?.missing || 0, online = state?.status?.online, busy = state?.job?.running;
-  $("wsBar").hidden = !n || !online;
-  $("wsText").textContent = `${n} Workshop map${n > 1 ? "s are" : " is"} not downloaded on this server yet, so the first switch to ${n > 1 ? "them" : "it"} can take minutes.`;
-  $("wsDl").disabled = !!busy;
+  render();
 }
 
 let firstState = true, lastMap;
@@ -377,11 +351,7 @@ async function refresh() {
   $("tempWarn").hidden = !state.in_temp;
   if (firstState) { $("cs2dir").value = state.cs2_dir || ""; $("startMap").value = state.start_map; $("catUrl").value = state.catalog_url || ""; firstState = false; }
   const j = state.job;
-  $("job").innerHTML = j.title ? `<b>${j.running ? "⏳" : j.error ? "⚠" : "✓"} ${esc(j.title)}</b><ul>${(j.steps || []).map(s => `<li>${esc(s)}</li>`).join("")}${j.progress ? `<li class="prog">${esc(j.progress)}</li>` : ""}${j.error ? `<li class="err">${esc(j.error)}</li>` : ""}</ul>` : "";
-  // Refresh "downloaded" badges when a job finishes or the server comes up.
-  const key = `${st.online}|${j.running}`;
-  if (catalog && key !== refresh.wsKey) { refresh.wsKey = key; if (!j.running) loadWsStatus(); }
-  if (catalog) renderWsBar();
+  $("job").innerHTML = j.title ? `<b>${j.running ? "⏳" : j.error ? "⚠" : "✓"} ${esc(j.title)}</b><ul>${(j.steps || []).map(s => `<li>${esc(s)}</li>`).join("")}${j.error ? `<li class="err">${esc(j.error)}</li>` : ""}</ul>` : "";
   $("actLog").textContent = (state.log || []).slice().reverse().join("\n");
   if (catalog) { if (st.map !== lastMap) { lastMap = st.map; renderMaps(); } updateSummary(); }
 }

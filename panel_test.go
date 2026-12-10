@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"net"
 	"os"
-	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -13,11 +12,10 @@ import (
 
 // fakeCS2 is a tiny Source RCON server that behaves like CS2 for our commands.
 type fakeCS2 struct {
-	ln    net.Listener
-	mu    sync.Mutex
-	cmds  []string
-	mapN  string
-	wsDir string // if set, host_workshop_* "downloads" .vpk files here
+	ln   net.Listener
+	mu   sync.Mutex
+	cmds []string
+	mapN string
 }
 
 func startFake(t *testing.T, pw string) *fakeCS2 {
@@ -69,11 +67,8 @@ func (f *fakeCS2) serve(c net.Conn, pw string) {
 				f.mapN = fs[1]
 			case "host_workshop_collection":
 				f.mapN = "cs_mansion2"
-				f.download("111")
-				f.download("222")
 			case "host_workshop_map":
 				f.mapN = "workshop_" + fs[1]
-				f.download(fs[1])
 			}
 		}
 		f.mu.Unlock()
@@ -85,15 +80,6 @@ func (f *fakeCS2) serve(c net.Conn, pw string) {
 			writePacket(c, id, rconResponseValue, out)
 		}
 	}
-}
-
-func (f *fakeCS2) download(id string) {
-	if f.wsDir == "" {
-		return
-	}
-	d := filepath.Join(f.wsDir, "content", "730", id)
-	os.MkdirAll(d, 0o755)
-	os.WriteFile(filepath.Join(d, id+".vpk"), []byte("vpk"), 0o644)
 }
 
 func (f *fakeCS2) all() string {
@@ -273,50 +259,5 @@ func TestInstalledMaps(t *testing.T) {
 	got := strings.Join(s.InstalledMaps(), ",")
 	if got != "ar_baggage,cs_office,de_cbble" {
 		t.Fatalf("installed maps: %s", got)
-	}
-}
-
-func TestPredownload(t *testing.T) {
-	s, f := setup(t)
-	s.settings.CS2Dir = t.TempDir()
-	f.wsDir = s.workshopRoot()
-	collMu.Lock()
-	collCache[s.catalog.Collection] = []string{"111", "222"}
-	collMu.Unlock()
-	single, _ := s.WorkshopIDs()
-	if len(single) < 2 {
-		t.Fatalf("expected catalog Workshop maps, got %v", single)
-	}
-	f.download(single[0]) // already on disk
-	st := s.WorkshopStatus()
-	if !st.Cached[single[0]] || st.Cached[single[1]] || st.CollectionMissing != 2 {
-		t.Fatalf("status before: %+v", st)
-	}
-	if err := s.Predownload(); err != nil {
-		t.Fatal(err)
-	}
-	j := waitJob(t, s)
-	if j.Error != "" {
-		t.Fatalf("job error: %s (%v)", j.Error, j.Steps)
-	}
-	if st := s.WorkshopStatus(); st.Missing != 0 {
-		t.Fatalf("still missing after pre-download: %+v", st)
-	}
-	cmds := f.all()
-	if strings.Contains(cmds, "host_workshop_map "+single[0]) {
-		t.Errorf("re-downloaded a cached map")
-	}
-	ci, mi := strings.Index(cmds, "host_workshop_collection"), strings.Index(cmds, "host_workshop_map "+single[1])
-	if ci < 0 || mi < 0 || ci > mi {
-		t.Errorf("collection must be hosted before single Workshop maps:\n%s", cmds)
-	}
-	if !strings.HasSuffix(strings.TrimSpace(f.mapN), s.settings.StartMap) {
-		t.Errorf("should end on the start map, on %s", f.mapN)
-	}
-	// Second run has nothing to do.
-	s.Predownload()
-	j = waitJob(t, s)
-	if len(j.Steps) != 1 || !strings.Contains(j.Steps[0], "already downloaded") {
-		t.Errorf("second run steps: %v", j.Steps)
 	}
 }

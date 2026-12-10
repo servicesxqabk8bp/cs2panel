@@ -78,7 +78,6 @@ func fetchWorkshop(ids []string) map[string]wsInfo {
 var (
 	collMu    sync.Mutex
 	collCache = map[string][]string{}
-	collFail  = map[string]time.Time{} // don't hammer Steam when it's unreachable
 )
 
 type collItem struct {
@@ -94,31 +93,10 @@ func workshopCollection(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, []collItem{})
 		return
 	}
-	children := collectionChildren(id)
-	info := fetchWorkshop(children)
-	items := []collItem{}
-	for _, c := range children {
-		items = append(items, collItem{ID: c, wsInfo: info[c]})
-	}
-	writeJSON(w, items)
-}
-
-// collectionChildren returns the Workshop IDs of the maps in a collection
-// (cached; empty if Steam can't be reached).
-func collectionChildren(id string) []string {
-	if _, err := strconv.ParseUint(id, 10, 64); err != nil {
-		return nil
-	}
 	collMu.Lock()
 	children, ok := collCache[id]
 	collMu.Unlock()
-	collMu.Lock()
-	failed := time.Since(collFail[id]) < time.Minute
-	collMu.Unlock()
-	if !ok && !failed {
-		collMu.Lock()
-		collFail[id] = time.Now()
-		collMu.Unlock()
+	if !ok {
 		form := url.Values{"collectioncount": {"1"}, "publishedfileids[0]": {id}}
 		cl := &http.Client{Timeout: 8 * time.Second}
 		if resp, err := cl.PostForm("https://api.steampowered.com/ISteamRemoteStorage/GetCollectionDetails/v1/", form); err == nil {
@@ -145,5 +123,10 @@ func collectionChildren(id string) []string {
 			resp.Body.Close()
 		}
 	}
-	return children
+	info := fetchWorkshop(children)
+	items := []collItem{}
+	for _, c := range children {
+		items = append(items, collItem{ID: c, wsInfo: info[c]})
+	}
+	writeJSON(w, items)
 }
