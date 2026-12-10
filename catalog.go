@@ -51,11 +51,13 @@ type Group struct {
 type Catalog struct {
 	Collection string `json:"collection"`
 	// ImageURL is a pattern for official map pictures; {map} is replaced by the map file name.
-	ImageURL string   `json:"image_url"`
-	Modes    []Mode   `json:"modes"`
-	Presets  []Preset `json:"presets"`
-	Groups   []Group  `json:"groups"`
-	Origin   string   `json:"origin"` // where it was loaded from (shown in the UI)
+	ImageURL string `json:"image_url"`
+	// IconURL is a pattern for official map emblems (shown on the card like in game).
+	IconURL string   `json:"icon_url"`
+	Modes   []Mode   `json:"modes"`
+	Presets []Preset `json:"presets"`
+	Groups  []Group  `json:"groups"`
+	Origin  string   `json:"origin"` // where it was loaded from (shown in the UI)
 }
 
 func (c *Catalog) Mode(id string) (Mode, bool) {
@@ -110,7 +112,7 @@ func ensureDataDir() error {
 				rec[rel] = wantHash
 				return nil
 			}
-			if rec[rel] != haveHash {
+			if rec[rel] != haveHash && !oldDefaultHashes[haveHash] {
 				return nil // edited by the user: keep it
 			}
 			logf("updating %s to the new built-in version", rel)
@@ -167,9 +169,13 @@ func LoadCatalog(url string) (*Catalog, error) {
 	if c.ImageURL == "" {
 		c.ImageURL = defaultImageURL // older data/catalog.json without the field
 	}
+	if c.IconURL == "" {
+		c.IconURL = defaultIconURL
+	}
 	return &c, nil
 }
 
+const defaultIconURL = "https://raw.githubusercontent.com/MurkyYT/cs2-map-icons/main/images/{map}.png"
 const defaultImageURL = "https://raw.githubusercontent.com/MurkyYT/cs2-map-icons/main/images/thumbs/{map}_png.png"
 
 // PresetLines returns the console lines of a preset.

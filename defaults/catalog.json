@@ -2,67 +2,202 @@
   "collection": "3627349160",
   "image_url": "https://raw.githubusercontent.com/MurkyYT/cs2-map-icons/main/images/thumbs/{map}_png.png",
   "modes": [
-    {"id": "competitive", "name": "Competitive", "game_type": 0, "game_mode": 1},
-    {"id": "casual", "name": "Casual", "game_type": 0, "game_mode": 0},
-    {"id": "armsrace", "name": "Arms Race", "game_type": 1, "game_mode": 0},
-    {"id": "deathmatch", "name": "Deathmatch", "game_type": 1, "game_mode": 2},
-    {"id": "wingman", "name": "Wingman (max 4)", "game_type": 0, "game_mode": 2, "max_players": 4}
+    {
+      "id": "competitive",
+      "name": "Competitive",
+      "game_type": 0,
+      "game_mode": 1
+    },
+    {
+      "id": "casual",
+      "name": "Casual",
+      "game_type": 0,
+      "game_mode": 0
+    },
+    {
+      "id": "armsrace",
+      "name": "Arms Race",
+      "game_type": 1,
+      "game_mode": 0
+    },
+    {
+      "id": "deathmatch",
+      "name": "Deathmatch",
+      "game_type": 1,
+      "game_mode": 2
+    },
+    {
+      "id": "wingman",
+      "name": "Wingman (max 4)",
+      "game_type": 0,
+      "game_mode": 2,
+      "max_players": 4
+    }
   ],
   "presets": [
-    {"id": "competitive", "name": "LAN competitive", "file": "competitive.cfg"},
-    {"id": "armsrace", "name": "Arms race", "file": "armsrace.cfg"},
-    {"id": "none", "name": "Mode defaults (no preset)"}
+    {
+      "id": "competitive",
+      "name": "LAN competitive",
+      "file": "competitive.cfg"
+    },
+    {
+      "id": "armsrace",
+      "name": "Arms race",
+      "file": "armsrace.cfg"
+    },
+    {
+      "id": "none",
+      "name": "Mode defaults (no preset)"
+    }
   ],
   "groups": [
     {
       "name": "Official",
       "maps": [
-        {"name": "Dust 2", "map": "de_dust2"},
-        {"name": "Inferno", "map": "de_inferno"},
-        {"name": "Mirage", "map": "de_mirage"},
-        {"name": "Ancient", "map": "de_ancient"},
-        {"name": "Nuke", "map": "de_nuke"},
-        {"name": "Train", "map": "de_train"},
-        {"name": "Anubis", "map": "de_anubis"},
-        {"name": "Vertigo", "map": "de_vertigo"},
-        {"name": "Italy", "map": "cs_italy"},
-        {"name": "Office", "map": "cs_office"},
-        {"name": "Rooftop", "map": "de_rooftop"},
-        {"name": "Golden", "map": "de_golden"}
+        {
+          "name": "Cobblestone",
+          "map": "de_cbble"
+        },
+        {
+          "name": "Dust II",
+          "map": "de_dust2"
+        },
+        {
+          "name": "Inferno",
+          "map": "de_inferno"
+        },
+        {
+          "name": "Mirage",
+          "map": "de_mirage"
+        },
+        {
+          "name": "Ancient",
+          "map": "de_ancient"
+        },
+        {
+          "name": "Nuke",
+          "map": "de_nuke"
+        },
+        {
+          "name": "Train",
+          "map": "de_train"
+        },
+        {
+          "name": "Anubis",
+          "map": "de_anubis"
+        },
+        {
+          "name": "Overpass",
+          "map": "de_overpass"
+        },
+        {
+          "name": "Vertigo",
+          "map": "de_vertigo"
+        },
+        {
+          "name": "Cache",
+          "map": "de_cache"
+        },
+        {
+          "name": "Italy",
+          "map": "cs_italy"
+        },
+        {
+          "name": "Office",
+          "map": "cs_office"
+        }
       ]
     },
     {
       "name": "Arms Race",
       "maps": [
-        {"name": "Pool Day", "map": "ar_pool_day", "mode": "armsrace", "preset": "armsrace"},
-        {"name": "Baggage", "map": "ar_baggage", "mode": "armsrace", "preset": "armsrace"},
-        {"name": "Shoots", "map": "ar_shoots", "mode": "armsrace", "preset": "armsrace"}
+        {
+          "name": "Pool Day",
+          "map": "ar_pool_day",
+          "mode": "armsrace",
+          "preset": "armsrace"
+        },
+        {
+          "name": "Baggage",
+          "map": "ar_baggage",
+          "mode": "armsrace",
+          "preset": "armsrace"
+        },
+        {
+          "name": "Shoots",
+          "map": "ar_shoots",
+          "mode": "armsrace",
+          "preset": "armsrace"
+        }
       ]
     },
     {
       "name": "CS 1.6 classic",
       "maps": [
-        {"name": "Mansion", "map": "cs2_mansion", "source": "collection"},
-        {"name": "Dust", "map": "de_dust", "source": "collection"},
-        {"name": "Assault", "map": "cs_assault", "source": "collection"},
-        {"name": "Aztec", "map": "de_aztec", "source": "collection"}
+        {
+          "name": "Mansion",
+          "map": "cs2_mansion",
+          "source": "collection"
+        },
+        {
+          "name": "Dust",
+          "map": "de_dust",
+          "source": "collection"
+        },
+        {
+          "name": "Assault",
+          "map": "cs_assault",
+          "source": "collection"
+        },
+        {
+          "name": "Aztec",
+          "map": "de_aztec",
+          "source": "collection"
+        }
       ]
     },
     {
       "name": "Christmas",
       "maps": [
-        {"name": "Cobblestone (winter)", "map": "de_cbble", "note": "Official Valve map, de_cbble"},
-        {"name": "Snowball Dust2", "source": "workshop", "id": "3812137116", "mode": "casual", "preset": "none", "note": "Snowball fight, no plugins"},
-        {"name": "de_dust2_christmas", "source": "workshop", "id": "3620630831"},
-        {"name": "de_mirage_christmas", "source": "workshop", "id": "3620635379"},
-        {"name": "de_dust2_winter", "source": "workshop", "id": "3123662119"}
+        {
+          "name": "Cobblestone (winter)",
+          "map": "de_cbble"
+        },
+        {
+          "name": "Snowball Dust2",
+          "source": "workshop",
+          "id": "3812137116",
+          "mode": "casual",
+          "preset": "none",
+          "note": "Snowball fight, no plugins"
+        },
+        {
+          "name": "de_dust2_christmas",
+          "source": "workshop",
+          "id": "3620630831"
+        },
+        {
+          "name": "de_mirage_christmas",
+          "source": "workshop",
+          "id": "3620635379"
+        },
+        {
+          "name": "de_dust2_winter",
+          "source": "workshop",
+          "id": "3123662119"
+        }
       ]
     },
     {
       "name": "Fun",
       "maps": [
-        {"name": "Mirage Halloween", "source": "workshop", "id": "3823993552"}
+        {
+          "name": "Mirage Halloween",
+          "source": "workshop",
+          "id": "3823993552"
+        }
       ]
     }
-  ]
+  ],
+  "icon_url": "https://raw.githubusercontent.com/MurkyYT/cs2-map-icons/main/images/{map}.png"
 }

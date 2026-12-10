@@ -514,3 +514,35 @@ func nz(a, b string) string {
 }
 
 func isWindows() bool { return runtime.GOOS == "windows" }
+
+// InstalledMaps lists the playable maps shipped with this CS2 install
+// (game/csgo/maps/*.vpk), so new official maps show up without a catalog edit.
+func (s *Server) InstalledMaps() []string {
+	dir := filepath.Join(s.settings.CS2Dir, "game", "csgo", "maps")
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return []string{}
+	}
+	seen := map[string]bool{}
+	out := []string{}
+	for _, e := range entries {
+		n := strings.ToLower(e.Name())
+		if e.IsDir() || !strings.HasSuffix(n, ".vpk") {
+			continue
+		}
+		n = strings.TrimSuffix(n, ".vpk")
+		if !(strings.HasPrefix(n, "de_") || strings.HasPrefix(n, "cs_") || strings.HasPrefix(n, "ar_")) {
+			continue
+		}
+		if strings.HasSuffix(n, "_dir") || strings.Contains(n, "_vanity") || reVpkPart.MatchString(n) {
+			continue
+		}
+		if !seen[n] {
+			seen[n] = true
+			out = append(out, n)
+		}
+	}
+	return out
+}
+
+var reVpkPart = regexp.MustCompile(`_\d{3}$`)

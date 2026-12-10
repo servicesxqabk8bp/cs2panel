@@ -42,4 +42,4 @@ No dependencies beyond the Go standard library.
 
 ## Releasing
 
-Bump `VERSION` and push to `main`. The workflow tests, builds the exe and publishes release `v<VERSION>`.
+Bump `VERSION` and push to `main`. The workflow regenerates `oldhashes.go` (hashes of every earlier `defaults/` file, so unedited data files on users' PCs get updated). The workflow tests, builds the exe and publishes release `v<VERSION>`.

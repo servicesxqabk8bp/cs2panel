@@ -6,52 +6,81 @@
 <title>CS2 LAN panel</title>
 <style>
   :root {
-    --bg: #111418; --panel: #1a1f26; --panel2: #222832; --line: #2e3642;
-    --text: #e6e9ee; --muted: #8b95a5; --accent: #f0a63a; --accent2: #ffbf5e;
-    --ok: #4cc38a; --bad: #e5534b; --sel: #2d3a4d;
+    --bg: #14181d; --panel: #1b2027; --panel2: #232a33; --line: #2f3743;
+    --text: #e6e9ee; --muted: #8b95a5; --ok: #4cc38a; --bad: #e5534b;
+    --tab: #9aa5b4; --tabActive: #2b5f8a;
+    --font: "Bahnschrift SemiCondensed", "Bahnschrift", "Arial Narrow", "Segoe UI", sans-serif;
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 "Segoe UI", system-ui, sans-serif; }
-  header { display: flex; align-items: center; gap: 16px; padding: 12px 20px; background: var(--panel); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
-  header h1 { font-size: 17px; margin: 0; letter-spacing: .3px; }
-  .pill { padding: 4px 10px; border-radius: 999px; background: var(--panel2); color: var(--muted); font-size: 13px; }
+  header { display: flex; align-items: center; gap: 14px; padding: 10px 20px; background: #0f1216; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+  header h1 { font: 600 18px var(--font); margin: 0; letter-spacing: 1px; text-transform: uppercase; }
+  .pill { padding: 3px 10px; border-radius: 999px; background: var(--panel2); color: var(--muted); font-size: 13px; }
   .pill.ok { color: var(--ok); } .pill.bad { color: var(--bad); }
   .spacer { flex: 1; }
-  button { font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 7px 12px; cursor: pointer; }
+  button { font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 4px; padding: 7px 12px; cursor: pointer; }
   button:hover { border-color: var(--muted); }
-  button.primary { background: var(--accent); color: #1b1300; border-color: var(--accent); font-weight: 600; }
-  button.primary:hover { background: var(--accent2); }
+  button.primary { background: linear-gradient(#4fbf26, #2f8a17); border-color: #63d23a; color: #eaffd9; font-weight: 600; }
   button.danger { color: var(--bad); }
   button:disabled { opacity: .45; cursor: default; }
-  main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; padding: 16px 20px; }
-  @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
-  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 16px; }
-  section h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin: 0 0 10px; }
-  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 14px; padding: 14px 16px; }
+  @media (max-width: 1100px) { main { grid-template-columns: 1fr; } }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; margin-bottom: 14px; }
+  section h2 { font: 600 13px var(--font); text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); margin: 0 0 10px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   label { color: var(--muted); font-size: 13px; }
-  select, input[type=text] { font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; }
-  input[type=text] { min-width: 0; flex: 1; }
-  .group-name { margin: 14px 0 6px; font-weight: 600; color: var(--muted); font-size: 13px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-  .card { position: relative; background: var(--panel2); border: 2px solid transparent; border-radius: 8px; padding: 0; overflow: hidden; text-align: left; height: 92px; display: flex; flex-direction: column; justify-content: flex-end; }
-  .card .img { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: .6; }
-  .card .label { position: relative; padding: 6px 8px; background: linear-gradient(transparent, rgba(0,0,0,.75)); }
-  .card .name { font-weight: 600; }
-  .card .sub { font-size: 11px; color: #c9d1dc; }
-  .card.sel { border-color: var(--accent); }
-  .card.current::after { content: "NOW"; position: absolute; top: 6px; right: 6px; font-size: 10px; background: var(--ok); color: #062; padding: 1px 6px; border-radius: 4px; font-weight: 700; }
-  .go { position: sticky; bottom: 0; background: var(--panel); display: flex; gap: 12px; align-items: center; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); flex-wrap: wrap; }
-  .go .summary { color: var(--muted); flex: 1; min-width: 200px; }
-  .go button.primary { padding: 10px 26px; font-size: 15px; }
-  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-  pre { background: #0b0d10; border: 1px solid var(--line); border-radius: 6px; padding: 8px; margin: 8px 0 0; max-height: 240px; overflow: auto; font: 12px/1.35 Consolas, monospace; white-space: pre-wrap; word-break: break-all; }
-  .job { margin-top: 10px; font-size: 13px; }
-  .job li { color: var(--muted); }
-  .job .err { color: var(--bad); }
-  .banner { background: #3a2a12; border: 1px solid var(--accent); border-radius: 10px; padding: 12px 16px; margin: 16px 20px 0; }
+  input[type=text] { font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 4px; padding: 7px 9px; min-width: 0; flex: 1; }
+  pre { background: #0b0d10; border: 1px solid var(--line); border-radius: 4px; padding: 8px; margin: 8px 0 0; max-height: 240px; overflow: auto; font: 12px/1.35 Consolas, monospace; white-space: pre-wrap; word-break: break-all; }
   .hint { color: var(--muted); font-size: 12px; }
   details summary { cursor: pointer; color: var(--muted); }
-  .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--panel2); border: 1px solid var(--line); padding: 8px 14px; border-radius: 8px; display: none; z-index: 10; }
+  .banner { background: #3a2a12; border: 1px solid #f0a63a; border-radius: 6px; padding: 12px 16px; margin: 14px 16px 0; }
+
+  /* ---------- game-style Play screen ---------- */
+  .play { background: radial-gradient(ellipse at 50% 0%, #2a3340 0%, #1a1f26 55%, #14181d 100%); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .tabs { display: flex; justify-content: center; flex-wrap: wrap; gap: 2px 4px; padding: 10px 12px 6px; }
+  .tabs.groups { background: rgba(0,0,0,.25); border-bottom: 1px solid rgba(255,255,255,.05); }
+  .tabs.modes { padding: 6px 12px 10px; background: rgba(0,0,0,.12); }
+  .tab { background: none; border: 0; border-radius: 0; padding: 4px 10px; color: var(--tab); font: 600 13px var(--font); letter-spacing: 1px; text-transform: uppercase; }
+  .tabs.modes .tab { font-size: 12px; padding: 3px 9px; }
+  .tab:hover { color: #fff; border: 0; }
+  .tab.active { background: var(--tabActive); color: #fff; }
+  .playbody { display: grid; grid-template-columns: 190px minmax(0, 1fr); min-height: 560px; }
+  .options { background: rgba(0,0,0,.28); padding: 14px 12px; border-right: 1px solid rgba(255,255,255,.04); }
+  .options h3 { font: 600 12px var(--font); color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin: 0 0 10px; }
+  .opt { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; font: 600 13px var(--font); color: #d4d9e0; cursor: pointer; }
+  .toggle { width: 30px; height: 14px; border-radius: 7px; background: #0c0f12; position: relative; flex: none; border: 1px solid #39424e; }
+  .toggle::after { content: ""; position: absolute; top: 1px; left: 1px; width: 10px; height: 10px; border-radius: 50%; background: #6b7686; transition: left .15s; }
+  .opt.on .toggle { background: #2b5f8a; border-color: #3d84bd; }
+  .opt.on .toggle::after { left: 17px; background: #fff; }
+  .options .hint { margin-top: 14px; }
+  .maps { padding: 14px; display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; align-content: start; }
+  .card { position: relative; aspect-ratio: 1 / 2.05; padding: 0; border: 2px solid transparent; border-radius: 2px; overflow: hidden; background: #2a313b; cursor: pointer; }
+  .card:hover { border-color: rgba(255,255,255,.45); }
+  .card.sel { border-color: #fff; box-shadow: 0 0 14px rgba(255,255,255,.25); }
+  .card .bg { position: absolute; inset: 0; background-size: cover; background-position: center; transition: transform .2s; }
+  .card:hover .bg { transform: scale(1.04); }
+  .card .shade { position: absolute; inset: 0; background: linear-gradient(rgba(0,0,0,.05) 40%, rgba(0,0,0,.75)); }
+  .card .emblem { position: absolute; left: 50%; top: 46%; width: 72%; transform: translate(-50%, -50%); filter: drop-shadow(0 3px 6px rgba(0,0,0,.6)); }
+  .card .name { position: absolute; left: 4px; right: 4px; bottom: 8px; text-align: center; font: 600 13px var(--font); color: #fff; text-shadow: 0 1px 3px #000; }
+  .card .sub { position: absolute; left: 4px; right: 4px; bottom: 24px; text-align: center; font: 10px var(--font); color: #cfd6df; text-shadow: 0 1px 2px #000; opacity: .85; }
+  .badge { position: absolute; top: 5px; left: 5px; font: 700 9px var(--font); padding: 1px 5px; border-radius: 2px; letter-spacing: .5px; }
+  .badge.now { background: var(--ok); color: #052; }
+  .badge.ws { background: #2b5f8a; color: #fff; }
+  .badge.new { background: #3d84bd; color: #fff; }
+  .empty { grid-column: 1 / -1; color: var(--muted); padding: 30px; text-align: center; }
+  .playfoot { display: flex; align-items: center; gap: 14px; padding: 10px 14px; background: rgba(0,0,0,.35); border-top: 1px solid rgba(255,255,255,.05); position: sticky; bottom: 0; }
+  .summary { flex: 1; font: 600 15px var(--font); letter-spacing: .5px; }
+  .summary small { display: block; color: var(--muted); font-weight: 400; font-size: 12px; }
+  .gobtn { width: 220px; height: 44px; font: 700 20px var(--font); letter-spacing: 6px; color: #e9ff9e; background: linear-gradient(#5ccf2f, #2e8a16); border: 1px solid #7fe04d; border-radius: 2px; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+  .gobtn:hover:not(:disabled) { background: linear-gradient(#6cdd3c, #379e1b); border-color: #a3f07a; }
+  .gobtn:disabled { background: #2f3a2c; border-color: #3d4a38; color: #7f8f78; }
+  .job { padding: 0 14px 10px; font-size: 13px; }
+  .job:empty { display: none; }
+  .job ul { margin: 4px 0 0; padding-left: 18px; }
+  .job li { color: var(--muted); }
+  .job .err { color: var(--bad); }
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--panel2); border: 1px solid var(--line); padding: 8px 14px; border-radius: 6px; display: none; z-index: 10; }
   .toast.err { border-color: var(--bad); color: #ffb3ae; }
 </style>
 </head>
@@ -79,20 +108,23 @@
 
 <main>
   <div>
-    <section>
-      <h2>Play</h2>
-      <div class="row">
-        <label>Mode</label><select id="mode"></select>
-        <label>Rules</label><select id="preset"></select>
-        <span class="hint" id="modeHint"></span>
-      </div>
-      <div id="maps"></div>
-      <div class="go">
-        <div class="summary" id="summary">Pick a map.</div>
-        <button class="primary" id="goBtn" disabled>Go</button>
+    <div class="play">
+      <nav class="tabs groups" id="groupTabs"></nav>
+      <nav class="tabs modes" id="modeTabs"></nav>
+      <div class="playbody">
+        <aside class="options">
+          <h3>Rules</h3>
+          <div id="presets"></div>
+          <p class="hint" id="modeHint"></p>
+        </aside>
+        <div class="maps" id="maps"></div>
       </div>
       <div class="job" id="job"></div>
-    </section>
+      <div class="playfoot">
+        <div class="summary" id="summary">Pick a map</div>
+        <button class="gobtn" id="goBtn" disabled>GO</button>
+      </div>
+    </div>
   </div>
 
   <div>
@@ -132,8 +164,16 @@
 
 <script>
 const $ = (id) => document.getElementById(id);
-let catalog = null, actions = [], state = null, sel = null; // sel = {g, i}
-let modeTouched = false, presetTouched = false;
+let catalog = null, actions = [], state = null;
+let sel = null;          // selected map entry
+let groupIdx = 0;        // active group tab
+let installed = [];      // map names found in the CS2 install
+let thumbs = {}, collection = [];
+let curMode = "competitive", curPreset = "competitive";
+
+// Display names for official maps, used for installed maps the catalog doesn't name.
+const MAP_NAMES = {"ar_baggage":"Baggage","ar_pool_day":"Pool Day","ar_shoots":"Shoots","ar_shoots_night":"Shoots (Night)","cs_agency":"Agency","cs_alpine":"Alpine","cs_italy":"Italy","cs_office":"Office","cs_shelter":"Shelter","de_ancient":"Ancient","de_ancient_night":"Ancient (Night)","de_anubis":"Anubis","de_assembly":"Assembly","de_basalt":"Basalt","de_boulder":"Boulder","de_brewery":"Brewery","de_cache":"Cache","de_canals":"Canals","de_cbble":"Cobblestone","de_debris":"Debris","de_dogtown":"Dogtown","de_dust":"Dust","de_dust2":"Dust II","de_edin":"Edin","de_eldorado":"El Dorado","de_fachwerk":"Fachwerk","de_golden":"Golden","de_grail":"Grail","de_inferno":"Inferno","de_jura":"Jura","de_lake":"Lake","de_memento":"Memento","de_mills":"Mills","de_mirage":"Mirage","de_nuke":"Nuke","de_overpass":"Overpass","de_palacio":"Palacio","de_palais":"Palais","de_poseidon":"Poseidon","de_rooftop":"Rooftop","de_sanctum":"Sanctum","de_stronghold":"Stronghold","de_sugarcane":"Sugarcane","de_thera":"Thera","de_train":"Train","de_transit":"Transit","de_vertigo":"Vertigo","de_warden":"Warden","de_whistle":"Whistle"};
+const mapName = (m) => MAP_NAMES[m] || m.replace(/^[a-z]+_/, "").replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
 
 async function api(path, body) {
   const opt = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
@@ -149,100 +189,118 @@ function toast(msg, err) {
 async function act(fn, okMsg) {
   try { const r = await fn(); if (okMsg) toast(okMsg); refresh(); return r; } catch (e) { toast(e.message, true); }
 }
-
-function mapDefaults(m) { return { mode: m.mode || "competitive", preset: m.preset || "competitive" }; }
-
-async function loadCatalog() {
-  const r = await api("/api/catalog");
-  catalog = r.catalog; actions = r.actions;
-  $("mode").innerHTML = catalog.modes.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join("");
-  $("preset").innerHTML = catalog.presets.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join("");
-  $("actions").innerHTML = actions.map(a => `<button data-a="${a.id}" title="${esc(a.cmd)}">${esc(a.label)}</button>`).join("");
-  $("catOrigin").textContent = "Maps and presets loaded from: " + catalog.origin;
-  renderMaps(); loadThumbs();
-}
-
-function esc(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
-
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 function norm(s) { return String(s || "").toLowerCase().replace(/[^a-z0-9]/g, ""); }
 
-// Pictures: official maps from the image_url pattern, Workshop maps from Steam,
-// collection maps by matching their name against the collection's Workshop titles.
-let thumbs = {}, collection = [];
+// ---------- map groups ----------
 function collectionMatch(m) {
-  const keys = [norm(m.map), norm(m.map.replace(/^[a-z]+_/, "")), norm(m.name)].filter(k => k.length > 2);
+  const keys = [norm(m.map), norm((m.map || "").replace(/^[a-z0-9]+_/, "")), norm(m.name)].filter(k => k.length > 2);
   return collection.find(c => keys.some(k => norm(c.title).includes(k)));
 }
-function imageFor(m) {
+const isOfficial = (m) => !m.source || m.source === "official";
+const installedOK = (m) => !installed.length || !isOfficial(m) || installed.includes(m.map);
+
+function groups() {
+  const gs = catalog.groups.map(g => ({ name: g.name, maps: g.maps.filter(installedOK) }));
+  // Add installed official maps the catalog doesn't list yet.
+  const add = (gname, test) => {
+    const g = gs.find(x => x.name === gname); if (!g) return;
+    const have = new Set(g.maps.map(m => m.map));
+    installed.filter(n => test(n) && !have.has(n)).sort().forEach(n => g.maps.push({ name: mapName(n), map: n, found: true }));
+  };
+  add("Official", n => /^(de|cs)_/.test(n));
+  add("Arms Race", n => /^ar_/.test(n));
+  // Collection maps without a card yet: playable by Workshop ID.
+  const used = new Set();
+  catalog.groups.forEach(g => g.maps.forEach(m => {
+    if (m.source === "collection") { const c = collectionMatch(m); if (c) used.add(c.id); }
+    if (m.source === "workshop") used.add(m.id);
+  }));
+  const extra = collection.filter(c => !used.has(c.id) && c.title).map(c => ({ name: c.title, source: "workshop", id: c.id, extra: true }));
+  if (extra.length) gs.push({ name: "More from collection", maps: extra });
+  return gs.filter(g => g.maps.length);
+}
+
+function bgFor(m) {
   if (m.image) return m.image;
-  if (m.source === "workshop") return thumbs[m.id]?.preview || "";
+  if (m.source === "workshop") return thumbs[m.id]?.preview || collection.find(c => c.id === m.id)?.preview || "";
   if (m.source === "collection") return collectionMatch(m)?.preview || "";
   return catalog.image_url && m.map ? catalog.image_url.replace("{map}", m.map) : "";
 }
-function extraCollectionMaps() {
-  const used = new Set();
-  catalog.groups.forEach(g => g.maps.forEach(m => { if (m.source === "collection") { const c = collectionMatch(m); if (c) used.add(c.id); } if (m.source === "workshop") used.add(m.id); }));
-  return collection.filter(c => !used.has(c.id) && c.title).map(c => ({ name: c.title, source: "workshop", id: c.id, note: "From your collection", extra: true }));
+const iconFor = (m) => isOfficial(m) && catalog.icon_url && m.map ? catalog.icon_url.replace("{map}", m.map) : "";
+function mapDefaults(m) {
+  if (m.mode || m.preset) return { mode: m.mode || "competitive", preset: m.preset || "competitive" };
+  if (/^ar_/.test(m.map || "")) return { mode: "armsrace", preset: "armsrace" };
+  return { mode: "competitive", preset: "competitive" };
 }
-function allGroups() {
-  const extra = extraCollectionMaps();
-  return extra.length ? [...catalog.groups, { name: "More from your CS 1.6 collection", maps: extra, extra: true }] : catalog.groups;
-}
-function card(m, gi, i, cur) {
-  const isSel = sel && sel.g === gi && sel.i === i;
-  const isCur = m.map && cur && m.map.toLowerCase() === cur;
-  const sub = m.note || (m.source === "workshop" ? "Workshop " + m.id : m.map);
-  const img = imageFor(m);
-  return `<button class="card${isSel ? " sel" : ""}${isCur ? " current" : ""}" data-g="${gi}" data-i="${i}" title="${esc(sub)}">
-    <div class="img"${img ? ` style="background-image:url('${esc(img)}')"` : ""}></div>
-    <div class="label"><div class="name">${esc(m.name)}</div><div class="sub">${esc(sub)}</div></div></button>`;
-}
-function renderMaps() {
-  const cur = state?.status?.map?.toLowerCase();
-  $("maps").innerHTML = allGroups().map((g, gi) => `
-    <div class="group-name">${esc(g.name)}</div>
-    <div class="grid">${g.maps.map((m, i) => card(m, gi, i, cur)).join("")}</div>`).join("");
-}
-function selectedMap() { return sel ? allGroups()[sel.g]?.maps[sel.i] : null; }
+const same = (a, b) => !!a && !!b && a.name === b.name && a.map === b.map && a.id === b.id;
 
-async function loadThumbs() {
-  const ids = catalog.groups.flatMap(g => g.maps).filter(m => m.source === "workshop").map(m => m.id);
-  try { if (ids.length) thumbs = await api("/api/workshop/info?ids=" + ids.join(",")); } catch (e) {}
-  try { if (catalog.collection) collection = await api("/api/workshop/collection?id=" + catalog.collection); } catch (e) {}
-  renderMaps();
+// ---------- rendering ----------
+function renderTabs() {
+  const gs = groups();
+  if (groupIdx >= gs.length) groupIdx = 0;
+  $("groupTabs").innerHTML = gs.map((g, i) => `<button class="tab${i === groupIdx ? " active" : ""}" data-g="${i}">${esc(g.name)}</button>`).join("");
+  $("modeTabs").innerHTML = catalog.modes.map(m => `<button class="tab${m.id === curMode ? " active" : ""}" data-m="${m.id}">${esc(m.name)}</button>`).join("");
+  $("presets").innerHTML = catalog.presets.map(p => `<div class="opt${p.id === curPreset ? " on" : ""}" data-p="${p.id}"><span>${esc(p.name)}</span><span class="toggle"></span></div>`).join("");
 }
+
+function renderMaps() {
+  const g = groups()[groupIdx];
+  const cur = state?.status?.map?.toLowerCase();
+  if (!g) { $("maps").innerHTML = `<div class="empty">No maps</div>`; return; }
+  $("maps").innerHTML = g.maps.map((m, i) => {
+    const bg = bgFor(m), icon = iconFor(m);
+    const isCur = m.map && cur && m.map.toLowerCase() === cur;
+    const badge = isCur ? `<span class="badge now">NOW</span>`
+      : (m.source === "workshop" || m.source === "collection") ? `<span class="badge ws">WORKSHOP</span>`
+      : m.found ? `<span class="badge new">EXTRA</span>` : "";
+    const sub = m.note || (m.source === "workshop" ? "" : m.map);
+    return `<button class="card${same(m, sel) ? " sel" : ""}" data-i="${i}" title="${esc(m.note || m.map || ("Workshop " + m.id))}">
+      <div class="bg"${bg ? ` style="background-image:url('${esc(bg)}')"` : ""}></div><div class="shade"></div>
+      ${icon ? `<img class="emblem" src="${esc(icon)}" alt="" onerror="this.remove()">` : ""}
+      ${badge}<div class="sub">${esc(sub)}</div><div class="name">${esc(m.name)}</div></button>`;
+  }).join("");
+}
+
+function render() { renderTabs(); renderMaps(); updateSummary(); }
 
 function updateSummary() {
   const btn = $("goBtn");
-  if (!sel) { $("summary").textContent = "Pick a map."; btn.disabled = true; return; }
-  const m = selectedMap();
-  if (!m) { sel = null; return updateSummary(); }
-  const mode = catalog.modes.find(x => x.id === $("mode").value);
-  const p = catalog.presets.find(x => x.id === $("preset").value);
-  $("summary").innerHTML = `<b>${esc(m.name)}</b> · ${esc(mode?.name)} · ${esc(p?.name)}`;
-  const online = state?.status?.online;
-  const busy = state?.job?.running;
-  btn.disabled = !online || busy;
-  btn.textContent = busy ? "Changing…" : online ? "Go" : "Server offline";
+  const mode = catalog.modes.find(x => x.id === curMode);
+  const p = catalog.presets.find(x => x.id === curPreset);
   const humans = state?.status?.humans || 0;
-  $("modeHint").textContent = mode?.max_players && humans > mode.max_players ? `${humans} players connected, more than ${mode.max_players} allowed in this mode` : "";
+  $("modeHint").textContent = mode?.max_players && humans > mode.max_players ? `${humans} players connected, but ${mode.name} allows ${mode.max_players}.` : "";
+  const line = `<small>${esc(mode?.name)} · ${esc(p?.name)}</small>`;
+  if (!sel) { $("summary").innerHTML = "Pick a map" + line; btn.disabled = true; btn.textContent = "GO"; return; }
+  $("summary").innerHTML = esc(sel.name) + line;
+  const online = state?.status?.online, busy = state?.job?.running;
+  btn.disabled = !online || busy;
+  btn.textContent = busy ? "…" : online ? "GO" : "OFFLINE";
 }
 
-$("maps").addEventListener("click", (e) => {
+// ---------- events ----------
+$("groupTabs").onclick = (e) => { const b = e.target.closest("[data-g]"); if (!b) return; groupIdx = +b.dataset.g; render(); };
+$("modeTabs").onclick = (e) => { const b = e.target.closest("[data-m]"); if (!b) return; curMode = b.dataset.m; render(); };
+$("presets").onclick = (e) => { const b = e.target.closest("[data-p]"); if (!b) return; curPreset = b.dataset.p; render(); };
+$("maps").onclick = (e) => {
   const c = e.target.closest(".card"); if (!c) return;
-  sel = { g: +c.dataset.g, i: +c.dataset.i };
-  const d = mapDefaults(selectedMap());
-  $("mode").value = d.mode; $("preset").value = d.preset;
-  renderMaps(); updateSummary();
-});
-$("mode").onchange = updateSummary;
-$("preset").onchange = updateSummary;
+  sel = groups()[groupIdx].maps[+c.dataset.i];
+  const d = mapDefaults(sel); curMode = d.mode; curPreset = d.preset;
+  render();
+};
 $("goBtn").onclick = () => {
-  const m = selectedMap(), body = { mode: $("mode").value, preset: $("preset").value };
-  Object.assign(body, m.extra ? { workshop: m.id, name: m.name } : { group: sel.g, index: sel.i });
+  if (!sel) return;
+  const body = { mode: curMode, preset: curPreset };
+  if (sel.extra) Object.assign(body, { workshop: sel.id, name: sel.name });
+  else if (sel.found) Object.assign(body, { official: sel.map, name: sel.name });
+  else {
+    let gi = -1, ii = -1;
+    catalog.groups.forEach((g, a) => g.maps.forEach((m, b) => { if (gi < 0 && same(m, sel)) { gi = a; ii = b; } }));
+    Object.assign(body, { group: gi, index: ii });
+  }
   act(() => api("/api/play", body), "Changing map…");
 };
-$("reapply").onclick = () => act(() => api("/api/preset", { preset: $("preset").value }), "Rules applied");
+$("reapply").onclick = () => act(() => api("/api/preset", { preset: curPreset }), "Rules applied");
 $("actions").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
   act(() => api("/api/action", { id: b.dataset.a }), b.textContent + " ✓");
@@ -252,9 +310,9 @@ $("cmdForm").onsubmit = async (e) => {
   const r = await act(() => api("/api/cmd", { cmd: $("cmd").value }));
   if (r) { $("cmdOut").hidden = false; $("cmdOut").textContent = r.output || "(no output)"; $("cmd").select(); }
 };
-$("startBtn").onclick = () => act(() => api("/api/server/start", {}), "Starting server… (takes about a minute)");
+$("startBtn").onclick = () => act(() => api("/api/server/start", {}), "Starting server… (about a minute)");
 $("stopBtn").onclick = () => { if (confirm("Stop the server? Everyone gets disconnected.")) act(() => api("/api/server/stop", {}), "Server stopped"); };
-const saveDir = (v) => act(() => api("/api/settings", { cs2_dir: v }), "CS2 folder saved");
+const saveDir = (v) => act(() => api("/api/settings", { cs2_dir: v }), "CS2 folder saved").then(loadExtras);
 $("saveDir").onclick = () => saveDir($("cs2dir").value);
 $("setupSave").onclick = () => saveDir($("setupDir").value);
 $("saveStart").onclick = () => act(() => api("/api/settings", { start_map: $("startMap").value }), "Saved");
@@ -262,14 +320,31 @@ $("saveCat").onclick = () => act(() => api("/api/settings", { catalog_url: $("ca
 $("reloadCat").onclick = async () => { await act(() => api("/api/catalog/reload", {}), "Reloaded"); loadCatalog(); };
 $("clearWs").onclick = () => act(() => api("/api/workshop/clear", {}), "Workshop cache cleared");
 
-let firstState = true;
+// ---------- loading / polling ----------
+async function loadCatalog() {
+  const r = await api("/api/catalog");
+  catalog = r.catalog; actions = r.actions;
+  $("actions").innerHTML = actions.map(a => `<button data-a="${a.id}" title="${esc(a.cmd)}">${esc(a.label)}</button>`).join("");
+  $("catOrigin").textContent = "Maps and presets loaded from: " + catalog.origin;
+  render(); loadExtras();
+}
+async function loadExtras() {
+  try { installed = await api("/api/maps/installed"); } catch (e) {}
+  render();
+  const ids = catalog.groups.flatMap(g => g.maps).filter(m => m.source === "workshop").map(m => m.id);
+  try { if (ids.length) thumbs = await api("/api/workshop/info?ids=" + ids.join(",")); } catch (e) {}
+  try { if (catalog.collection) collection = await api("/api/workshop/collection?id=" + catalog.collection); } catch (e) {}
+  render();
+}
+
+let firstState = true, lastMap;
 async function refresh() {
   try { state = await api("/api/state"); } catch (e) { $("srvPill").textContent = "Panel not running"; $("srvPill").className = "pill bad"; return; }
   const st = state.status;
   $("srvPill").textContent = st.online ? "Server online" : state.proc ? "Server starting…" : "Server offline";
   $("srvPill").className = "pill " + (st.online ? "ok" : state.proc ? "" : "bad");
   $("mapPill").hidden = !st.online || !st.map; $("mapPill").textContent = st.map;
-  $("plPill").hidden = !st.online; $("plPill").textContent = `${st.humans} players${st.bots ? ` + ${st.bots} bots` : ""} / ${st.max || "?"}`;
+  $("plPill").hidden = !st.online; $("plPill").textContent = `${st.humans} players / ${st.max || "?"}`;
   $("startBtn").hidden = st.online || state.proc; $("stopBtn").hidden = !(st.online || state.proc);
   $("startBtn").disabled = !state.cs2_found;
   $("setup").hidden = state.cs2_found;
@@ -278,10 +353,8 @@ async function refresh() {
   const j = state.job;
   $("job").innerHTML = j.title ? `<b>${j.running ? "⏳" : j.error ? "⚠" : "✓"} ${esc(j.title)}</b><ul>${(j.steps || []).map(s => `<li>${esc(s)}</li>`).join("")}${j.error ? `<li class="err">${esc(j.error)}</li>` : ""}</ul>` : "";
   $("actLog").textContent = (state.log || []).slice().reverse().join("\n");
-  if (catalog) { renderMapsIfChanged(st.map); updateSummary(); }
+  if (catalog) { if (st.map !== lastMap) { lastMap = st.map; renderMaps(); } updateSummary(); }
 }
-let lastMap;
-function renderMapsIfChanged(m) { if (m !== lastMap) { lastMap = m; renderMaps(); } }
 async function refreshConsole() {
   if (!document.querySelector("details[open] #conLog")) return;
   try { const r = await api("/api/console"); $("conLog").textContent = r.log || "(no console.log yet)"; $("conLog").scrollTop = 1e9; } catch (e) {}

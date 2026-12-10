@@ -134,7 +134,12 @@ func TestWrongPassword(t *testing.T) {
 
 func TestPlayOfficialWithPreset(t *testing.T) {
 	s, f := setup(t)
-	m := s.catalog.Groups[0].Maps[1] // Inferno
+	var m MapEntry
+	for _, x := range s.catalog.Groups[0].Maps {
+		if x.Map == "de_inferno" {
+			m = x
+		}
+	}
 	if err := s.Play(m, "competitive", "competitive"); err != nil {
 		t.Fatal(err)
 	}
@@ -240,5 +245,19 @@ func TestLaunchArgs(t *testing.T) {
 	a = strings.Join(s.LaunchArgs(), " ")
 	if strings.Contains(a, "0.0.0.0") || !strings.Contains(a, "-ip 192.168.0.5") || !strings.HasPrefix(a, "-dedicated -console") {
 		t.Fatalf("bad override: %s", a)
+	}
+}
+
+func TestInstalledMaps(t *testing.T) {
+	s, _ := setup(t)
+	dir := t.TempDir()
+	os.MkdirAll(dir+"/game/csgo/maps", 0o755)
+	for _, n := range []string{"de_cbble.vpk", "cs_office.vpk", "ar_baggage.vpk", "lobby_mapveto.vpk", "graphics_settings.vpk", "de_dust2_vanity.vpk", "readme.txt"} {
+		os.WriteFile(dir+"/game/csgo/maps/"+n, nil, 0o644)
+	}
+	s.settings.CS2Dir = dir
+	got := strings.Join(s.InstalledMaps(), ",")
+	if got != "ar_baggage,cs_office,de_cbble" {
+		t.Fatalf("installed maps: %s", got)
 	}
 }

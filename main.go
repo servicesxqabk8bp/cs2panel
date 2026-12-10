@@ -220,6 +220,7 @@ func (a *App) routes() http.Handler {
 			Group, Index int
 			Mode, Preset string
 			Workshop     string // play any Workshop map by ID (e.g. new maps found in the collection)
+			Official     string // play an installed map the catalog doesn't list
 			Name         string
 		}
 		if err := readJSON(r, &in); err != nil {
@@ -227,6 +228,22 @@ func (a *App) routes() http.Handler {
 			return
 		}
 		c := a.srv.catalog
+		if in.Official != "" {
+			ok := false
+			for _, m := range a.srv.InstalledMaps() {
+				ok = ok || m == in.Official
+			}
+			if !ok {
+				writeErr(w, errors.New("that map is not installed"))
+				return
+			}
+			if err := a.srv.Play(MapEntry{Name: nz(in.Name, in.Official), Map: in.Official}, in.Mode, in.Preset); err != nil {
+				writeErr(w, err)
+				return
+			}
+			writeJSON(w, map[string]bool{"ok": true})
+			return
+		}
 		if in.Workshop != "" {
 			if _, err := strconv.ParseUint(in.Workshop, 10, 64); err != nil {
 				writeErr(w, errors.New("bad Workshop ID"))
@@ -316,6 +333,9 @@ func (a *App) routes() http.Handler {
 	}))
 	mux.HandleFunc("/api/console", a.guard(func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]string{"log": a.srv.ConsoleLog(200)})
+	}))
+	mux.HandleFunc("/api/maps/installed", a.guard(func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, a.srv.InstalledMaps())
 	}))
 	mux.HandleFunc("/api/workshop/info", a.guard(workshopInfo))
 	mux.HandleFunc("/api/workshop/collection", a.guard(workshopCollection))
