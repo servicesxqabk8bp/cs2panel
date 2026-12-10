@@ -339,6 +339,20 @@ func (a *App) routes() http.Handler {
 	}))
 	mux.HandleFunc("/api/workshop/info", a.guard(workshopInfo))
 	mux.HandleFunc("/api/workshop/collection", a.guard(workshopCollection))
+	mux.HandleFunc("/api/workshop/status", a.guard(func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, a.srv.WorkshopStatus())
+	}))
+	mux.HandleFunc("/api/workshop/predownload", a.guard(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			writeErr(w, errors.New("POST only"))
+			return
+		}
+		if err := a.srv.Predownload(); err != nil {
+			writeErr(w, err)
+			return
+		}
+		writeJSON(w, map[string]bool{"ok": true})
+	}))
 	return mux
 }
 

@@ -18,6 +18,7 @@ See [README.txt](README.txt) for the step-by-step guide that ships in the zip.
 | `rcon.go` | Source RCON client (batches long cfgs) |
 | `catalog.go` | Maps / modes / presets catalog: online URL → `data/` → built-in defaults |
 | `workshop.go` | Workshop titles and thumbnails from Steam's public API |
+| `wscache.go` | Which Workshop maps the server has downloaded, download progress, pre-download job |
 | `web/index.html` | The panel UI (embedded into the exe) |
 | `defaults/` | Built-in catalog, presets (`competitive.cfg`, `armsrace.cfg`), `base.cfg`, `gamemodes_server.txt` |
 

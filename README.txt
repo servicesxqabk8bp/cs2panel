@@ -28,5 +28,8 @@ What it changes in the CS2 folder:
   game\csgo\console.log           (server log, shown in the panel)
 
 Fixes:
+  Workshop maps the server hasn't downloaded yet show a DOWNLOAD badge, and the
+  first switch to them can take minutes. Press "Download them now" right after
+  starting the server (before everyone joins) to fetch them all in one go.
   "Map mismatch" on a Workshop map: stop the server, press "Clear Workshop cache", start again.
   Panel won't open: another copy may already be running, check the taskbar.

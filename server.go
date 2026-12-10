@@ -157,7 +157,9 @@ type Job struct {
 	Running bool     `json:"running"`
 	Title   string   `json:"title"`
 	Steps   []string `json:"steps"`
-	Error   string   `json:"error,omitempty"`
+	// Progress is a live line (download size) that is replaced, not appended.
+	Progress string `json:"progress,omitempty"`
+	Error    string `json:"error,omitempty"`
 }
 
 type Server struct {
@@ -356,6 +358,7 @@ func (s *Server) Play(m MapEntry, modeID, presetID string) error {
 		err := s.play(m, mode, preset)
 		s.mu.Lock()
 		s.job.Running = false
+		s.job.Progress = ""
 		if err != nil {
 			s.job.Error = err.Error()
 		}
@@ -398,13 +401,14 @@ func (s *Server) play(m MapEntry, mode Mode, preset Preset) error {
 				// crashes CS2, so go through an official map first.
 				s.step("Leaving the Workshop map via %s first", s.settings.StartMap)
 				s.rcon.Exec("changelevel " + s.settings.StartMap)
-				s.waitForMap(s.settings.StartMap, prev.Map, 90*time.Second)
+				s.waitForMap(s.settings.StartMap, prev.Map, 90*time.Second, nil)
 				time.Sleep(3 * time.Second)
 				prev.Map = s.settings.StartMap
 			}
-			s.step("Hosting Workshop collection %s", s.catalog.Collection)
+			s.step("Hosting Workshop collection %s (first time downloads its maps)", s.catalog.Collection)
 			s.rcon.Exec("host_workshop_collection " + s.catalog.Collection)
-			s.waitForMap("", prev.Map, 120*time.Second)
+			s.waitForMap("", prev.Map, 20*time.Minute, s.downloadWatch("the collection"))
+			s.setProgress("")
 			// Let the collection finish loading before switching again:
 			// switching right away crashed the server once on first use.
 			time.Sleep(8 * time.Second)
@@ -425,10 +429,19 @@ func (s *Server) play(m MapEntry, mode Mode, preset Preset) error {
 	}
 	s.step("Sent: %s", cmd)
 	timeout := 90 * time.Second
+	var tick func()
 	if m.Source == "workshop" {
-		timeout = 180 * time.Second // first load downloads the map
+		if s.WorkshopCached(m.ID) {
+			timeout = 3 * time.Minute
+		} else {
+			// The server downloads the map first; the current map keeps running.
+			s.step("%s is not downloaded yet: the server downloads it first, the current map keeps running", m.Name)
+			timeout = 20 * time.Minute
+			tick = s.downloadWatch(m.Name)
+		}
 	}
-	loaded, ok := s.waitForMap(expect, prev.Map, timeout)
+	loaded, ok := s.waitForMap(expect, prev.Map, timeout, tick)
+	s.setProgress("")
 	if ok {
 		s.step("Map loaded: %s", loaded)
 	} else {
@@ -454,10 +467,13 @@ func (s *Server) play(m MapEntry, mode Mode, preset Preset) error {
 
 // waitForMap polls status until the expected map (or, if unknown, any
 // different map) is loaded.
-func (s *Server) waitForMap(expect, prev string, timeout time.Duration) (string, bool) {
+func (s *Server) waitForMap(expect, prev string, timeout time.Duration, tick func()) (string, bool) {
 	deadline := time.Now().Add(timeout)
 	time.Sleep(3 * time.Second)
 	for time.Now().Before(deadline) {
+		if tick != nil {
+			tick()
+		}
 		st := s.Status()
 		if st.Online && st.Map != "" {
 			if expect != "" && strings.EqualFold(st.Map, expect) {
