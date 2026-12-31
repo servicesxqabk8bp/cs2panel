@@ -28,7 +28,7 @@
       "name": "Deathmatch",
       "game_type": 1,
       "game_mode": 2,
-      "preset": "none"
+      "preset": "deathmatch"
     },
     {
       "id": "wingman",
@@ -49,6 +49,11 @@
       "id": "armsrace",
       "name": "Arms race",
       "file": "armsrace.cfg"
+    },
+    {
+      "id": "deathmatch",
+      "name": "Deathmatch",
+      "file": "deathmatch.cfg"
     },
     {
       "id": "none",

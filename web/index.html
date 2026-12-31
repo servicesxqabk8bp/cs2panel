@@ -232,7 +232,7 @@ const iconFor = (m) => isOfficial(m) && catalog.icon_url && m.map ? catalog.icon
 // Deathmatch or Casual break them (no respawns, 24 rounds, buy time...).
 function presetForMode(id) {
   const m = catalog.modes.find(x => x.id === id);
-  const p = m?.preset || ({ competitive: "competitive", armsrace: "armsrace" }[id]) || "none";
+  const p = m?.preset || ({ competitive: "competitive", armsrace: "armsrace", deathmatch: "deathmatch" }[id]) || "none";
   return catalog.presets.some(x => x.id === p) ? p : "none";
 }
 function mapDefaults(m) {

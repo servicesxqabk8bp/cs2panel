@@ -261,3 +261,28 @@ func TestInstalledMaps(t *testing.T) {
 		t.Fatalf("installed maps: %s", got)
 	}
 }
+
+func TestDeathmatchPreset(t *testing.T) {
+	s, _ := setup(t)
+	m, ok := s.catalog.Mode("deathmatch")
+	if !ok || m.Preset != "deathmatch" {
+		t.Fatalf("deathmatch mode preset: %+v", m)
+	}
+	p, ok := s.catalog.Preset("deathmatch")
+	if !ok {
+		t.Fatal("no deathmatch preset")
+	}
+	lines, err := PresetLines(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	all := strings.Join(lines, "\n")
+	for _, want := range []string{"mp_respawn_on_death_t 1", "mp_respawn_on_death_ct 1", "mp_maxrounds 0"} {
+		if !strings.Contains(all, want) {
+			t.Errorf("missing %q", want)
+		}
+	}
+	if lines[len(lines)-1] != "mp_restartgame 1" {
+		t.Errorf("restart should come last, got %q", lines[len(lines)-1])
+	}
+}
