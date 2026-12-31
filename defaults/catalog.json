@@ -6,32 +6,37 @@
       "id": "competitive",
       "name": "Competitive",
       "game_type": 0,
-      "game_mode": 1
+      "game_mode": 1,
+      "preset": "competitive"
     },
     {
       "id": "casual",
       "name": "Casual",
       "game_type": 0,
-      "game_mode": 0
+      "game_mode": 0,
+      "preset": "none"
     },
     {
       "id": "armsrace",
       "name": "Arms Race",
       "game_type": 1,
-      "game_mode": 0
+      "game_mode": 0,
+      "preset": "armsrace"
     },
     {
       "id": "deathmatch",
       "name": "Deathmatch",
       "game_type": 1,
-      "game_mode": 2
+      "game_mode": 2,
+      "preset": "none"
     },
     {
       "id": "wingman",
       "name": "Wingman (max 4)",
       "game_type": 0,
       "game_mode": 2,
-      "max_players": 4
+      "max_players": 4,
+      "preset": "none"
     }
   ],
   "presets": [

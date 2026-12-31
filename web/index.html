@@ -228,10 +228,16 @@ function bgFor(m) {
   return catalog.image_url && m.map ? catalog.image_url.replace("{map}", m.map) : "";
 }
 const iconFor = (m) => isOfficial(m) && catalog.icon_url && m.map ? catalog.icon_url.replace("{map}", m.map) : "";
+// Rules preset that goes with a game mode: competitive rules on top of
+// Deathmatch or Casual break them (no respawns, 24 rounds, buy time...).
+function presetForMode(id) {
+  const m = catalog.modes.find(x => x.id === id);
+  const p = m?.preset || ({ competitive: "competitive", armsrace: "armsrace" }[id]) || "none";
+  return catalog.presets.some(x => x.id === p) ? p : "none";
+}
 function mapDefaults(m) {
-  if (m.mode || m.preset) return { mode: m.mode || "competitive", preset: m.preset || "competitive" };
-  if (/^ar_/.test(m.map || "")) return { mode: "armsrace", preset: "armsrace" };
-  return { mode: "competitive", preset: "competitive" };
+  const mode = m.mode || (/^ar_/.test(m.map || "") ? "armsrace" : "competitive");
+  return { mode, preset: m.preset || presetForMode(mode) };
 }
 const same = (a, b) => !!a && !!b && a.name === b.name && a.map === b.map && a.id === b.id;
 
@@ -280,7 +286,7 @@ function updateSummary() {
 
 // ---------- events ----------
 $("groupTabs").onclick = (e) => { const b = e.target.closest("[data-g]"); if (!b) return; groupIdx = +b.dataset.g; render(); };
-$("modeTabs").onclick = (e) => { const b = e.target.closest("[data-m]"); if (!b) return; curMode = b.dataset.m; render(); };
+$("modeTabs").onclick = (e) => { const b = e.target.closest("[data-m]"); if (!b) return; curMode = b.dataset.m; curPreset = presetForMode(curMode); render(); };
 $("presets").onclick = (e) => { const b = e.target.closest("[data-p]"); if (!b) return; curPreset = b.dataset.p; render(); };
 $("maps").onclick = (e) => {
   const c = e.target.closest(".card"); if (!c) return;

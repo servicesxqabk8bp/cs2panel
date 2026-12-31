@@ -23,6 +23,9 @@ type Mode struct {
 	GameType   int    `json:"game_type"`
 	GameMode   int    `json:"game_mode"`
 	MaxPlayers int    `json:"max_players,omitempty"`
+	// Preset is the rules preset picked when this mode is chosen
+	// ("none" = the game's own rules for the mode).
+	Preset string `json:"preset,omitempty"`
 }
 
 type Preset struct {
